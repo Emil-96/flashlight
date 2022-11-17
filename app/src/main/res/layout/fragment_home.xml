@@ -56,7 +56,8 @@
                         android:id="@+id/home_slider"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"/>
+                        android:layout_marginBottom="8dp"
+                        app:labelBehavior="gone"/>
 
                 </RelativeLayout>
 
