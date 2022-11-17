@@ -1,5 +1,13 @@
 <resources>
-    <string name="app_name">Flashlight</string>
+    <string name="app_name">Torch</string>
+    <string name="qs_title">Flashlight</string>
+    <string name="title">Flashlight</string>
+    <string name="msg_title">Look in the Quick Settings section</string>
+    <string name="msg_subtitle">You can replace the default flashlight quick setting with this tile as it does the same and even expands on its functionality.</string>
+    <string name="privacy">Privacy Policy</string>
+
+    <string name="url_privacy" translatable="false">https://emil-carls.web.app/flashlight/privacy_policy</string>
+
     <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="hello_blank_fragment" translatable="false">Hello blank fragment</string>
 </resources>
