@@ -61,7 +61,7 @@ class TorchQSTileService : TileService() {
     }
 
     override fun onStopListening() {
-        super.onStopListening()
+        //super.onStopListening()
     }
 
     override fun onClick() {
