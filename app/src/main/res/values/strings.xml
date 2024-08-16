@@ -6,7 +6,7 @@
     <string name="msg_subtitle">You can replace the default flashlight quick setting with this tile as it does the same and even expands on its functionality.</string>
     <string name="privacy">Privacy Policy</string>
 
-    <string name="url_privacy" translatable="false">https://emil-carls.web.app/flashlight/privacy_policy</string>
+    <string name="url_privacy" translatable="false">https://github.com/Emil-96/privacy_policies/blob/main/projects/mobile/flashlight/PRIVACY_POLICY.md</string>
 
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment" translatable="false">Hello blank fragment</string>
