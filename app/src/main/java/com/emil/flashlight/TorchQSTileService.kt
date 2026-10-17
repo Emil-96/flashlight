@@ -10,6 +10,7 @@ import com.emil.flashlight.torch.formatAsPercentage
 class TorchQSTileService : TileService() {
 
     private val torch: Torch by lazy { CameraTorch(this) }
+    private val tileStatus: QuickSettingsTileStatus by lazy { SharedPreferencesQuickSettingsTileStatus(this) }
 
     private var isTorchOn = false
     private var isTorchAvailable = true
@@ -35,8 +36,21 @@ class TorchQSTileService : TileService() {
         }
     }
 
+    override fun onTileAdded() {
+        super.onTileAdded()
+        tileStatus.setTileAdded(true)
+    }
+
+    override fun onTileRemoved() {
+        tileStatus.setTileAdded(false)
+        super.onTileRemoved()
+    }
+
     override fun onStartListening() {
         super.onStartListening()
+        // The tile can only listen while it's in the panel; this also covers tiles added before
+        // the app recorded it
+        tileStatus.setTileAdded(true)
         isTorchAvailable = torch.isPresent
         torch.registerListener(listener)
         updateTile()

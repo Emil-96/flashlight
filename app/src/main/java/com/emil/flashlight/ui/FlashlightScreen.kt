@@ -1,5 +1,6 @@
 package com.emil.flashlight.ui
 
+import android.app.StatusBarManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +62,15 @@ fun FlashlightRoute(
         uiState = uiState,
         onTorchToggled = viewModel::onTorchToggled,
         onBrightnessChanged = viewModel::onBrightnessChanged,
-        onAddTileClicked = { requestAddingQuickSettingsTile(context) },
+        onAddTileClicked = {
+            requestAddingQuickSettingsTile(context) { resultCode ->
+                if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                    resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                ) {
+                    viewModel.onQuickSettingsTileAdded()
+                }
+            }
+        },
         onPrivacyPolicyClicked = {
             try {
                 uriHandler.openUri(privacyPolicyUrl)
@@ -103,10 +112,12 @@ fun FlashlightScreen(
                 verticalArrangement = Arrangement.Bottom,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AddTileCard(
-                    onClick = onAddTileClicked,
-                    modifier = Modifier.padding(horizontal = horizontalScreenPadding),
-                )
+                if (!uiState.isQuickSettingsTileAdded) {
+                    AddTileCard(
+                        onClick = onAddTileClicked,
+                        modifier = Modifier.padding(horizontal = horizontalScreenPadding),
+                    )
+                }
                 PrivacyPolicyButton(
                     onClick = onPrivacyPolicyClicked,
                     modifier = Modifier.padding(12.dp),

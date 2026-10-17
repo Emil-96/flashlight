@@ -13,12 +13,13 @@ private val torchOffState = FlashlightUiState(
     isTorchOn = false,
     brightnessLevel = 30,
     maximumBrightnessLevel = 45,
+    isQuickSettingsTileAdded = false,
 )
 
 private class FlashlightUiStatePreviewProvider : PreviewParameterProvider<FlashlightUiState> {
     override val values = sequenceOf(
         torchOffState,
-        torchOffState.copy(isTorchOn = true),
+        torchOffState.copy(isTorchOn = true, isQuickSettingsTileAdded = true),
         torchOffState.copy(isTorchAvailable = false),
         torchOffState.copy(maximumBrightnessLevel = 1, brightnessLevel = 1),
         torchOffState.copy(isTorchPresent = false, isTorchAvailable = false),

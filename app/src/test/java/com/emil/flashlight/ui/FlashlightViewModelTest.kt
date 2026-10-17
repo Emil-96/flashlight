@@ -1,5 +1,6 @@
 package com.emil.flashlight.ui
 
+import com.emil.flashlight.FakeQuickSettingsTileStatus
 import com.emil.flashlight.torch.FakeTorch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +37,10 @@ class FlashlightViewModelTest {
 
     @Test
     fun `initial state reflects the torch`() {
-        val viewModel = FlashlightViewModel(FakeTorch(strengthLevelReportedByCamera = 30))
+        val viewModel = FlashlightViewModel(
+            FakeTorch(strengthLevelReportedByCamera = 30),
+            FakeQuickSettingsTileStatus(),
+        )
 
         val state = viewModel.uiState.value
         assertTrue(state.isTorchPresent)
@@ -48,7 +52,7 @@ class FlashlightViewModelTest {
 
     @Test
     fun `controls are disabled without a flash`() {
-        val viewModel = FlashlightViewModel(FakeTorch(isPresent = false))
+        val viewModel = FlashlightViewModel(FakeTorch(isPresent = false), FakeQuickSettingsTileStatus())
 
         assertFalse(viewModel.uiState.value.areControlsEnabled)
     }
@@ -56,7 +60,7 @@ class FlashlightViewModelTest {
     @Test
     fun `toggling on uses the last known brightness level`() = runTest {
         val torch = FakeTorch()
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
 
         torch.reportStrengthLevelChanged(12)
@@ -69,7 +73,7 @@ class FlashlightViewModelTest {
     @Test
     fun `toggling off turns the torch off`() = runTest {
         val torch = FakeTorch()
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
         torch.reportTorchModeChanged(isOn = true)
 
@@ -82,7 +86,7 @@ class FlashlightViewModelTest {
     @Test
     fun `brightness level 0 turns the torch off`() = runTest {
         val torch = FakeTorch()
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
 
         viewModel.onBrightnessChanged(0)
@@ -94,7 +98,7 @@ class FlashlightViewModelTest {
     @Test
     fun `other brightness levels turn the torch on at that level`() = runTest {
         val torch = FakeTorch()
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
 
         viewModel.onBrightnessChanged(7)
@@ -107,7 +111,7 @@ class FlashlightViewModelTest {
     @Test
     fun `failed switching leaves the state unchanged`() = runTest {
         val torch = FakeTorch(isSwitchingSuccessful = false)
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
         val stateBefore = viewModel.uiState.value
 
@@ -119,7 +123,7 @@ class FlashlightViewModelTest {
     @Test
     fun `unavailable torch disables the controls until it changes again`() = runTest {
         val torch = FakeTorch()
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
 
         torch.reportTorchUnavailable()
@@ -132,7 +136,7 @@ class FlashlightViewModelTest {
     @Test
     fun `brightness changed outside the app is shown`() = runTest {
         val torch = FakeTorch()
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
 
         torch.reportStrengthLevelChanged(40)
@@ -143,12 +147,44 @@ class FlashlightViewModelTest {
     @Test
     fun `turning on outside the app reads the current brightness level`() = runTest {
         val torch = FakeTorch(strengthLevelReportedByCamera = 30)
-        val viewModel = FlashlightViewModel(torch)
+        val viewModel = FlashlightViewModel(torch, FakeQuickSettingsTileStatus())
         collectUiState(viewModel)
 
         torch.strengthLevelReportedByCamera = 18
         torch.reportTorchModeChanged(isOn = true)
 
         assertEquals(18, viewModel.uiState.value.brightnessLevel)
+    }
+
+    @Test
+    fun `initial state reflects whether the tile is added`() {
+        val viewModel = FlashlightViewModel(FakeTorch(), FakeQuickSettingsTileStatus(isTileAdded = true))
+
+        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+    }
+
+    @Test
+    fun `adding or removing the tile is shown`() = runTest {
+        val tileStatus = FakeQuickSettingsTileStatus(isTileAdded = false)
+        val viewModel = FlashlightViewModel(FakeTorch(), tileStatus)
+        collectUiState(viewModel)
+
+        tileStatus.setTileAdded(true)
+        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+
+        tileStatus.setTileAdded(false)
+        assertFalse(viewModel.uiState.value.isQuickSettingsTileAdded)
+    }
+
+    @Test
+    fun `tile added through the system dialog is recorded`() = runTest {
+        val tileStatus = FakeQuickSettingsTileStatus(isTileAdded = false)
+        val viewModel = FlashlightViewModel(FakeTorch(), tileStatus)
+        collectUiState(viewModel)
+
+        viewModel.onQuickSettingsTileAdded()
+
+        assertTrue(tileStatus.isTileAdded())
+        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
     }
 }
