@@ -1,102 +1,70 @@
 package com.emil.flashlight
 
-import android.content.Intent
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
-import android.os.IBinder
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.widget.Toast
 
 class TorchQSTileService : TileService() {
 
-    var flash = false
-    var strengthLevel = 0//CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL
+    private val torch by lazy { Torch(this) }
 
-    val callback = object : CameraManager.TorchCallback(){
-        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+    private var flash = false
+    private var available = true
+    private var strengthLevel = 0
+
+    private val listener = object : Torch.Listener {
+        override fun onTorchModeChanged(enabled: Boolean) {
             flash = enabled
-
-            if(flash){
-                qsTile.state = Tile.STATE_ACTIVE
-            }else{
-                qsTile.state = Tile.STATE_INACTIVE
-            }
-            qsTile.updateTile()
-            //super.onTorchModeChanged(cameraId, enabled)
+            available = true
+            // The level may have changed while the tile wasn't listening
+            if (enabled) torch.currentStrengthLevel()?.let { strengthLevel = it }
+            updateTile()
         }
 
-        override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) {
-            strengthLevel = newStrengthLevel
-            //super.onTorchStrengthLevelChanged(cameraId, newStrengthLevel)
+        override fun onTorchUnavailable() {
+            available = false
+            updateTile()
         }
-    }
 
-    override fun onBind(intent: Intent?): IBinder? {
-
-        val mCameraManager : CameraManager = baseContext?.getSystemService(CAMERA_SERVICE) as CameraManager
-
-        mCameraManager.registerTorchCallback(callback, null)
-
-        return super.onBind(intent)
-    }
-
-    override fun onUnbind(intent: Intent?): Boolean {
-
-        val mCameraManager : CameraManager = baseContext?.getSystemService(CAMERA_SERVICE) as CameraManager
-
-        mCameraManager.unregisterTorchCallback(callback)
-
-        return super.onUnbind(intent)
-    }
-
-    override fun onTileAdded() {
-        super.onTileAdded()
+        override fun onStrengthLevelChanged(level: Int) {
+            strengthLevel = level
+            updateTile()
+        }
     }
 
     override fun onStartListening() {
-        qsTile.state = Tile.STATE_INACTIVE
-        qsTile.updateTile()
-        //super.onStartListening()
+        super.onStartListening()
+        available = torch.isPresent
+        torch.registerListener(listener)
+        updateTile()
     }
 
     override fun onStopListening() {
-        //super.onStopListening()
+        torch.unregisterListener(listener)
+        super.onStopListening()
     }
 
     override fun onClick() {
         super.onClick()
-
-        //if(qsTile.state == Tile.STATE_INACTIVE){
-
-        val mCameraManager : CameraManager = baseContext?.getSystemService(CAMERA_SERVICE) as CameraManager
-
-        if(strengthLevel == 0){
-            strengthLevel = mCameraManager.getCameraCharacteristics(mCameraManager.cameraIdList[0]).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL)!!
+        val switched = if (flash) torch.turnOff() else torch.turnOn(strengthLevel)
+        if (!switched) {
+            available = false
+            updateTile()
         }
-
-        val set_on = !flash//mCameraManager.getTorchStrengthLevel(mCameraManager.cameraIdList[0]) == 45
-
-        //CameraCharacteristics.FLASH_INFO_STRENGTH_DEFAULT_LEVEL.
-
-        //Toast.makeText(baseContext, CameraCharacteristics.FLASH_INFO_STRENGTH_DEFAULT_LEVEL, Toast.LENGTH_LONG).show()
-
-        mCameraManager.cameraIdList[0]?.let {
-            if(set_on) {
-                mCameraManager.turnOnTorchWithStrengthLevel(mCameraManager.cameraIdList[0], strengthLevel)
-            }else{
-                mCameraManager.setTorchMode(mCameraManager.cameraIdList[0], set_on)
-            }
-        }
-
-        qsTile.label = getString(R.string.qs_title)
-
-        //Toast.makeText(baseContext, "Clicked!", Toast.LENGTH_LONG).show()
-        //startActivity(Intent(baseContext, MainActivity::class.java))
     }
 
-    override fun onTileRemoved() {
-        super.onTileRemoved()
+    private fun updateTile() {
+        val tile = qsTile ?: return
+        tile.state = when {
+            !available -> Tile.STATE_UNAVAILABLE
+            flash -> Tile.STATE_ACTIVE
+            else -> Tile.STATE_INACTIVE
+        }
+        tile.subtitle = when {
+            !available -> null
+            !flash -> getString(R.string.tile_off)
+            torch.supportsStrengthLevel -> torch.formatPercent(strengthLevel)
+            else -> null
+        }
+        tile.updateTile()
     }
-
 }

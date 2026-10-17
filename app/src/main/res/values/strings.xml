@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Torch</string>
     <string name="qs_title">Flashlight</string>
+    <string name="tile_off">Off</string>
     <string name="title">Flashlight</string>
     <string name="msg_title">Look in the Quick Settings section</string>
     <string name="msg_subtitle">You can replace the default flashlight quick setting with this tile as it does the same and even expands on its functionality.</string>

@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Torch</string>
     <string name="qs_title">Taschenlampe</string>
+    <string name="tile_off">Aus</string>
     <string name="title">Taschenlampe</string>
     <string name="msg_title">Schau in den Schnelleinstellungen vorbei</string>
     <string name="msg_subtitle">Du kannst die voreingestellte Taschenlampe-Schnelleinstellung durch diese Kachel ersetzen, da sie dasselbe tut und sogar ihre Funktionalität erweitert.</string>
