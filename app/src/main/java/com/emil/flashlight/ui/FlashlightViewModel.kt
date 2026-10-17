@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.emil.flashlight.QuickSettingsTileStatus
+import com.emil.flashlight.SharedPreferencesQuickSettingsTileStatus
 import com.emil.flashlight.torch.CameraTorch
 import com.emil.flashlight.torch.Torch
 import com.emil.flashlight.torch.TorchEvent
@@ -12,13 +14,17 @@ import com.emil.flashlight.torch.clampToValidStrengthLevel
 import com.emil.flashlight.torch.events
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 
-class FlashlightViewModel(private val torch: Torch) : ViewModel() {
+class FlashlightViewModel(
+    private val torch: Torch,
+    private val tileStatus: QuickSettingsTileStatus,
+) : ViewModel() {
 
     // Kept across subscriptions, so the brightness to turn on with survives the app going to the background
     private var lastKnownState = FlashlightUiState(
@@ -27,12 +33,17 @@ class FlashlightViewModel(private val torch: Torch) : ViewModel() {
         isTorchOn = false,
         brightnessLevel = torch.clampToValidStrengthLevel(torch.currentStrengthLevel() ?: 0),
         maximumBrightnessLevel = torch.maximumStrengthLevel,
+        isQuickSettingsTileAdded = tileStatus.isTileAdded(),
     )
 
-    /** Listens to the torch only while collected, and for 5 seconds after, to survive rotation. */
-    val uiState: StateFlow<FlashlightUiState> = flow {
-        emitAll(torch.events().scan(lastKnownState, ::applyEvent))
-    }
+    /**
+     * Listens to the torch and the tile status only while collected, and for 5 seconds after,
+     * to survive rotation.
+     */
+    val uiState: StateFlow<FlashlightUiState> = combine(
+        flow { emitAll(torch.events().scan(lastKnownState, ::applyEvent)) },
+        tileStatus.tileAddedChanges(),
+    ) { torchState, isTileAdded -> torchState.copy(isQuickSettingsTileAdded = isTileAdded) }
         .onEach { lastKnownState = it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), lastKnownState)
 
@@ -44,6 +55,11 @@ class FlashlightViewModel(private val torch: Torch) : ViewModel() {
     /** Level 0 turns the torch off; any other level turns it on at that brightness. */
     fun onBrightnessChanged(brightnessLevel: Int) {
         if (brightnessLevel == 0) torch.turnOff() else torch.turnOn(brightnessLevel)
+    }
+
+    /** Called with the result of the system's "add tile" dialog. */
+    fun onQuickSettingsTileAdded() {
+        tileStatus.setTileAdded(true)
     }
 
     private fun applyEvent(state: FlashlightUiState, event: TorchEvent): FlashlightUiState =
@@ -68,7 +84,13 @@ class FlashlightViewModel(private val torch: Torch) : ViewModel() {
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { FlashlightViewModel(CameraTorch(this[APPLICATION_KEY]!!)) }
+            initializer {
+                val application = this[APPLICATION_KEY]!!
+                FlashlightViewModel(
+                    torch = CameraTorch(application),
+                    tileStatus = SharedPreferencesQuickSettingsTileStatus(application),
+                )
+            }
         }
     }
 }

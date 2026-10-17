@@ -8,6 +8,7 @@ data class FlashlightUiState(
     val brightnessLevel: Int,
     /** 1 when the brightness can't be adjusted. */
     val maximumBrightnessLevel: Int,
+    val isQuickSettingsTileAdded: Boolean,
 ) {
     val supportsBrightnessControl: Boolean get() = maximumBrightnessLevel > 1
 
