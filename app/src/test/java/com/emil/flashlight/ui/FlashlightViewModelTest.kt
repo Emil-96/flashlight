@@ -1,0 +1,154 @@
+package com.emil.flashlight.ui
+
+import com.emil.flashlight.torch.FakeTorch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class FlashlightViewModelTest {
+
+    @Before
+    fun setMainDispatcher() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
+
+    /** The view model only listens to the torch while its state is collected, like on screen. */
+    private fun TestScope.collectUiState(viewModel: FlashlightViewModel) {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+    }
+
+    @Test
+    fun `initial state reflects the torch`() {
+        val viewModel = FlashlightViewModel(FakeTorch(strengthLevelReportedByCamera = 30))
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isTorchPresent)
+        assertTrue(state.areControlsEnabled)
+        assertFalse(state.isTorchOn)
+        assertEquals(30, state.brightnessLevel)
+        assertEquals(45, state.maximumBrightnessLevel)
+    }
+
+    @Test
+    fun `controls are disabled without a flash`() {
+        val viewModel = FlashlightViewModel(FakeTorch(isPresent = false))
+
+        assertFalse(viewModel.uiState.value.areControlsEnabled)
+    }
+
+    @Test
+    fun `toggling on uses the last known brightness level`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+
+        torch.reportStrengthLevelChanged(12)
+        viewModel.onTorchToggled(isOn = true)
+
+        assertEquals(listOf(12), torch.turnOnRequests)
+        assertTrue(viewModel.uiState.value.isTorchOn)
+    }
+
+    @Test
+    fun `toggling off turns the torch off`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+        torch.reportTorchModeChanged(isOn = true)
+
+        viewModel.onTorchToggled(isOn = false)
+
+        assertEquals(1, torch.turnOffRequestCount)
+        assertFalse(viewModel.uiState.value.isTorchOn)
+    }
+
+    @Test
+    fun `brightness level 0 turns the torch off`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+
+        viewModel.onBrightnessChanged(0)
+
+        assertEquals(1, torch.turnOffRequestCount)
+        assertTrue(torch.turnOnRequests.isEmpty())
+    }
+
+    @Test
+    fun `other brightness levels turn the torch on at that level`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+
+        viewModel.onBrightnessChanged(7)
+
+        assertEquals(listOf(7), torch.turnOnRequests)
+        assertTrue(viewModel.uiState.value.isTorchOn)
+        assertEquals(7, viewModel.uiState.value.brightnessLevel)
+    }
+
+    @Test
+    fun `failed switching leaves the state unchanged`() = runTest {
+        val torch = FakeTorch(isSwitchingSuccessful = false)
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+        val stateBefore = viewModel.uiState.value
+
+        viewModel.onTorchToggled(isOn = true)
+
+        assertEquals(stateBefore, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `unavailable torch disables the controls until it changes again`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+
+        torch.reportTorchUnavailable()
+        assertFalse(viewModel.uiState.value.areControlsEnabled)
+
+        torch.reportTorchModeChanged(isOn = false)
+        assertTrue(viewModel.uiState.value.areControlsEnabled)
+    }
+
+    @Test
+    fun `brightness changed outside the app is shown`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+
+        torch.reportStrengthLevelChanged(40)
+
+        assertEquals(40, viewModel.uiState.value.brightnessLevel)
+    }
+
+    @Test
+    fun `turning on outside the app reads the current brightness level`() = runTest {
+        val torch = FakeTorch(strengthLevelReportedByCamera = 30)
+        val viewModel = FlashlightViewModel(torch)
+        collectUiState(viewModel)
+
+        torch.strengthLevelReportedByCamera = 18
+        torch.reportTorchModeChanged(isOn = true)
+
+        assertEquals(18, viewModel.uiState.value.brightnessLevel)
+    }
+}
