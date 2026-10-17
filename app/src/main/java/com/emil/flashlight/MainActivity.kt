@@ -1,18 +1,20 @@
 package com.emil.flashlight
 
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.emil.flashlight.ui.FlashlightRoute
+import com.emil.flashlight.ui.theme.FlashlightTheme
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        supportFragmentManager
-            .beginTransaction()
-            .setReorderingAllowed(true)
-            .add(R.id.home_frame, HomeFragment.newInstance(), null)
-            .commit()
-
+        setContent {
+            FlashlightTheme {
+                FlashlightRoute()
+            }
+        }
     }
 }
