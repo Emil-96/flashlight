@@ -1,0 +1,258 @@
+package com.emil.flashlight.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.emil.flashlight.R
+import com.emil.flashlight.requestAddingQuickSettingsTile
+import java.text.NumberFormat
+import kotlin.math.roundToInt
+
+private val horizontalScreenPadding = 24.dp
+
+/** Connects [FlashlightScreen] to the [FlashlightViewModel] and to the system. */
+@Composable
+fun FlashlightRoute(
+    viewModel: FlashlightViewModel = viewModel(factory = FlashlightViewModel.Factory),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val privacyPolicyUrl = stringResource(R.string.url_privacy)
+
+    FlashlightScreen(
+        uiState = uiState,
+        onTorchToggled = viewModel::onTorchToggled,
+        onBrightnessChanged = viewModel::onBrightnessChanged,
+        onAddTileClicked = { requestAddingQuickSettingsTile(context) },
+        onPrivacyPolicyClicked = {
+            try {
+                uriHandler.openUri(privacyPolicyUrl)
+            } catch (exception: IllegalArgumentException) {
+                // No app can open links; nothing sensible to do
+            }
+        },
+    )
+}
+
+@Composable
+fun FlashlightScreen(
+    uiState: FlashlightUiState,
+    onTorchToggled: (isOn: Boolean) -> Unit,
+    onBrightnessChanged: (brightnessLevel: Int) -> Unit,
+    onAddTileClicked: () -> Unit,
+    onPrivacyPolicyClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // The two equally weighted areas keep the controls vertically centred on the screen
+        Column(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppTitle()
+            }
+
+            TorchControls(
+                uiState = uiState,
+                onTorchToggled = onTorchToggled,
+                onBrightnessChanged = onBrightnessChanged,
+                modifier = Modifier.padding(horizontal = horizontalScreenPadding),
+            )
+
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.Bottom,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AddTileCard(
+                    onClick = onAddTileClicked,
+                    modifier = Modifier.padding(horizontal = horizontalScreenPadding),
+                )
+                PrivacyPolicyButton(
+                    onClick = onPrivacyPolicyClicked,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppTitle(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.app_name),
+        style = MaterialTheme.typography.headlineLarge,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TorchControls(
+    uiState: FlashlightUiState,
+    onTorchToggled: (isOn: Boolean) -> Unit,
+    onBrightnessChanged: (brightnessLevel: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        TorchSwitchRow(
+            isTorchOn = uiState.isTorchOn,
+            isEnabled = uiState.areControlsEnabled,
+            onTorchToggled = onTorchToggled,
+        )
+        if (uiState.supportsBrightnessControl) {
+            BrightnessSlider(
+                brightnessLevel = uiState.brightnessLevel,
+                maximumBrightnessLevel = uiState.maximumBrightnessLevel,
+                isEnabled = uiState.areControlsEnabled,
+                onBrightnessChanged = onBrightnessChanged,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+    }
+}
+
+/** The whole row toggles, so tapping the label works too and TalkBack reads it as one switch. */
+@Composable
+private fun TorchSwitchRow(
+    isTorchOn: Boolean,
+    isEnabled: Boolean,
+    onTorchToggled: (isOn: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = isTorchOn,
+                enabled = isEnabled,
+                role = Role.Switch,
+                onValueChange = onTorchToggled,
+            )
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.title),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp)
+                .alpha(if (isEnabled) 1f else 0.38f),
+        )
+        Switch(checked = isTorchOn, onCheckedChange = null, enabled = isEnabled)
+    }
+}
+
+/**
+ * Snaps to the torch's hardware brightness levels; level 0 turns the torch off. While dragging,
+ * the slider follows the finger and only sends whole-level changes to the torch.
+ */
+@Composable
+private fun BrightnessSlider(
+    brightnessLevel: Int,
+    maximumBrightnessLevel: Int,
+    isEnabled: Boolean,
+    onBrightnessChanged: (brightnessLevel: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var draggedBrightnessLevel by remember { mutableStateOf<Int?>(null) }
+    val shownBrightnessLevel = draggedBrightnessLevel ?: brightnessLevel
+    val brightnessLabel = stringResource(R.string.brightness)
+
+    Slider(
+        value = shownBrightnessLevel.toFloat(),
+        onValueChange = { value ->
+            val newBrightnessLevel = value.roundToInt()
+            if (newBrightnessLevel != draggedBrightnessLevel) {
+                draggedBrightnessLevel = newBrightnessLevel
+                onBrightnessChanged(newBrightnessLevel)
+            }
+        },
+        onValueChangeFinished = { draggedBrightnessLevel = null },
+        valueRange = 0f..maximumBrightnessLevel.toFloat(),
+        steps = (maximumBrightnessLevel - 1).coerceAtLeast(0),
+        enabled = isEnabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = brightnessLabel
+                stateDescription = formatAsPercentage(shownBrightnessLevel, maximumBrightnessLevel)
+            },
+    )
+}
+
+@Composable
+private fun AddTileCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ElevatedCard(
+        onClick = onClick,
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.msg_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.msg_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrivacyPolicyButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        modifier = modifier.alpha(0.5f),
+    ) {
+        Text(text = stringResource(R.string.privacy))
+    }
+}
+
+private fun formatAsPercentage(brightnessLevel: Int, maximumBrightnessLevel: Int): String =
+    NumberFormat.getPercentInstance().format(brightnessLevel.toDouble() / maximumBrightnessLevel)
