@@ -15,6 +15,9 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.util.concurrent.Executor
 import androidx.core.net.toUri
+import com.emil.flashlight.torch.CameraTorch
+import com.emil.flashlight.torch.Torch
+import com.emil.flashlight.torch.clampToValidStrengthLevel
 
 // TODO: Rename parameter arguments, choose names that match
 // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -35,10 +38,10 @@ class HomeFragment : Fragment() {
     private var strengthLevel = 0
 
     private val listener = object : Torch.Listener {
-        override fun onTorchModeChanged(enabled: Boolean) {
+        override fun onTorchModeChanged(isOn: Boolean) {
             setControlsEnabled(true)
             updatingFromTorch = true
-            switch.isChecked = enabled
+            switch.isChecked = isOn
             updatingFromTorch = false
         }
 
@@ -46,10 +49,10 @@ class HomeFragment : Fragment() {
             setControlsEnabled(false)
         }
 
-        override fun onStrengthLevelChanged(level: Int) {
-            strengthLevel = level
+        override fun onStrengthLevelChanged(strengthLevel: Int) {
+            this@HomeFragment.strengthLevel = strengthLevel
             updatingFromTorch = true
-            slider.value = level.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
+            slider.value = strengthLevel.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
             updatingFromTorch = false
         }
     }
@@ -71,11 +74,11 @@ class HomeFragment : Fragment() {
         privacyButton = view.findViewById(R.id.home_button_privacy)
         val addButton = view.findViewById<MaterialCardView>(R.id.home_button_add)
 
-        torch = Torch(requireContext())
+        torch = CameraTorch(requireContext())
 
-        strengthLevel = torch.currentStrengthLevel() ?: torch.maxStrengthLevel
-        slider.valueTo = torch.maxStrengthLevel.toFloat()
-        slider.value = torch.validStrengthLevel(strengthLevel).toFloat()
+        strengthLevel = torch.currentStrengthLevel() ?: torch.maximumStrengthLevel
+        slider.valueTo = torch.maximumStrengthLevel.toFloat()
+        slider.value = torch.clampToValidStrengthLevel(strengthLevel).toFloat()
         slider.visibility = if (torch.supportsStrengthLevel) View.VISIBLE else View.GONE
         setControlsEnabled(torch.isPresent)
 
@@ -95,7 +98,7 @@ class HomeFragment : Fragment() {
             if (level == 0) {
                 torch.turnOff()
             } else {
-                strengthLevel = level
+                this@HomeFragment.strengthLevel = strengthLevel
                 torch.turnOn(level)
             }
         }

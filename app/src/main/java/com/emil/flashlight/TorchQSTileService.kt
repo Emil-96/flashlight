@@ -2,38 +2,42 @@ package com.emil.flashlight
 
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.emil.flashlight.torch.CameraTorch
+import com.emil.flashlight.torch.Torch
+import com.emil.flashlight.torch.formatAsPercentage
 
+// Don't rename or move this class: Android identifies the tile by it, so users would lose their added tile
 class TorchQSTileService : TileService() {
 
-    private val torch by lazy { Torch(this) }
+    private val torch: Torch by lazy { CameraTorch(this) }
 
-    private var flash = false
-    private var available = true
+    private var isTorchOn = false
+    private var isTorchAvailable = true
     private var strengthLevel = 0
 
     private val listener = object : Torch.Listener {
-        override fun onTorchModeChanged(enabled: Boolean) {
-            flash = enabled
-            available = true
+        override fun onTorchModeChanged(isOn: Boolean) {
+            isTorchOn = isOn
+            isTorchAvailable = true
             // The level may have changed while the tile wasn't listening
-            if (enabled) torch.currentStrengthLevel()?.let { strengthLevel = it }
+            if (isOn) torch.currentStrengthLevel()?.let { strengthLevel = it }
             updateTile()
         }
 
         override fun onTorchUnavailable() {
-            available = false
+            isTorchAvailable = false
             updateTile()
         }
 
-        override fun onStrengthLevelChanged(level: Int) {
-            strengthLevel = level
+        override fun onStrengthLevelChanged(strengthLevel: Int) {
+            this@TorchQSTileService.strengthLevel = strengthLevel
             updateTile()
         }
     }
 
     override fun onStartListening() {
         super.onStartListening()
-        available = torch.isPresent
+        isTorchAvailable = torch.isPresent
         torch.registerListener(listener)
         updateTile()
     }
@@ -45,9 +49,9 @@ class TorchQSTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val switched = if (flash) torch.turnOff() else torch.turnOn(strengthLevel)
+        val switched = if (isTorchOn) torch.turnOff() else torch.turnOn(strengthLevel)
         if (!switched) {
-            available = false
+            isTorchAvailable = false
             updateTile()
         }
     }
@@ -55,14 +59,14 @@ class TorchQSTileService : TileService() {
     private fun updateTile() {
         val tile = qsTile ?: return
         tile.state = when {
-            !available -> Tile.STATE_UNAVAILABLE
-            flash -> Tile.STATE_ACTIVE
+            !isTorchAvailable -> Tile.STATE_UNAVAILABLE
+            isTorchOn -> Tile.STATE_ACTIVE
             else -> Tile.STATE_INACTIVE
         }
         tile.subtitle = when {
-            !available -> null
-            !flash -> getString(R.string.tile_off)
-            torch.supportsStrengthLevel -> torch.formatPercent(strengthLevel)
+            !isTorchAvailable -> null
+            !isTorchOn -> getString(R.string.tile_off)
+            torch.supportsStrengthLevel -> torch.formatAsPercentage(strengthLevel)
             else -> null
         }
         tile.updateTile()
