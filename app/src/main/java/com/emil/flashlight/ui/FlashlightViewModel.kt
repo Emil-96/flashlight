@@ -1,0 +1,74 @@
+package com.emil.flashlight.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.emil.flashlight.torch.CameraTorch
+import com.emil.flashlight.torch.Torch
+import com.emil.flashlight.torch.TorchEvent
+import com.emil.flashlight.torch.clampToValidStrengthLevel
+import com.emil.flashlight.torch.events
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
+
+class FlashlightViewModel(private val torch: Torch) : ViewModel() {
+
+    // Kept across subscriptions, so the brightness to turn on with survives the app going to the background
+    private var lastKnownState = FlashlightUiState(
+        isTorchPresent = torch.isPresent,
+        isTorchAvailable = torch.isPresent,
+        isTorchOn = false,
+        brightnessLevel = torch.clampToValidStrengthLevel(torch.currentStrengthLevel() ?: 0),
+        maximumBrightnessLevel = torch.maximumStrengthLevel,
+    )
+
+    /** Listens to the torch only while collected, and for 5 seconds after, to survive rotation. */
+    val uiState: StateFlow<FlashlightUiState> = flow {
+        emitAll(torch.events().scan(lastKnownState, ::applyEvent))
+    }
+        .onEach { lastKnownState = it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), lastKnownState)
+
+    fun onTorchToggled(isOn: Boolean) {
+        // The new state arrives as a torch event; if switching fails, nothing changes
+        if (isOn) torch.turnOn(uiState.value.brightnessLevel) else torch.turnOff()
+    }
+
+    /** Level 0 turns the torch off; any other level turns it on at that brightness. */
+    fun onBrightnessChanged(brightnessLevel: Int) {
+        if (brightnessLevel == 0) torch.turnOff() else torch.turnOn(brightnessLevel)
+    }
+
+    private fun applyEvent(state: FlashlightUiState, event: TorchEvent): FlashlightUiState =
+        when (event) {
+            is TorchEvent.ModeChanged -> state.copy(
+                isTorchAvailable = true,
+                isTorchOn = event.isOn,
+                // The level may have changed while the app wasn't listening
+                brightnessLevel = if (event.isOn) {
+                    torch.currentStrengthLevel() ?: state.brightnessLevel
+                } else {
+                    state.brightnessLevel
+                },
+            )
+
+            TorchEvent.Unavailable -> state.copy(isTorchAvailable = false)
+
+            is TorchEvent.StrengthLevelChanged -> state.copy(
+                brightnessLevel = torch.clampToValidStrengthLevel(event.strengthLevel),
+            )
+        }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { FlashlightViewModel(CameraTorch(this[APPLICATION_KEY]!!)) }
+        }
+    }
+}
