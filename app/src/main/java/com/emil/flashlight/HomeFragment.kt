@@ -4,7 +4,6 @@ import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
@@ -15,6 +14,7 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.util.concurrent.Executor
+import androidx.core.net.toUri
 
 // TODO: Rename parameter arguments, choose names that match
 // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -25,7 +25,7 @@ class HomeFragment : Fragment() {
 
     lateinit var slider: Slider
     lateinit var switch: SwitchMaterial
-    lateinit var btn_privacy: Button
+    lateinit var privacyButton: Button
 
     private lateinit var torch: Torch
 
@@ -68,8 +68,8 @@ class HomeFragment : Fragment() {
 
         switch = view.findViewById(R.id.home_switch)
         slider = view.findViewById(R.id.home_slider)
-        btn_privacy = view.findViewById(R.id.home_button_privacy)
-        val btn_add = view.findViewById<MaterialCardView>(R.id.home_button_add)
+        privacyButton = view.findViewById(R.id.home_button_privacy)
+        val addButton = view.findViewById<MaterialCardView>(R.id.home_button_add)
 
         torch = Torch(requireContext())
 
@@ -102,27 +102,26 @@ class HomeFragment : Fragment() {
 
         torch.registerListener(listener)
 
-        btn_privacy.setOnClickListener(object : View.OnClickListener{
-            override fun onClick(p0: View?) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.url_privacy))))
-            }
-        })
+        privacyButton.setOnClickListener {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    getString(R.string.url_privacy).toUri()
+                )
+            )
+        }
 
-        btn_add.setOnClickListener( object : View.OnClickListener {
-            override fun onClick(p0: View?) {
+        addButton.setOnClickListener { //Toast.makeText(context, "Clicked", Toast.LENGTH_SHORT).show()
 
-                //Toast.makeText(context, "Clicked", Toast.LENGTH_SHORT).show()
+            val mStatusBarManager: StatusBarManager =
+                context?.getSystemService(StatusBarManager::class.java)!!
 
-                val mStatusBarManager : StatusBarManager = context?.getSystemService(StatusBarManager::class.java)!!
-
-                mStatusBarManager.requestAddTileService(
-                    ComponentName(context!!, TorchQSTileService::class.java),
-                    getString(R.string.qs_title),
-                    Icon.createWithResource(context!!, R.drawable.ic_flashlight), Executor
-                    {  }) {}
-            }
-
-        })
+            mStatusBarManager.requestAddTileService(
+                ComponentName(requireContext(), TorchQSTileService::class.java),
+                getString(R.string.qs_title),
+                Icon.createWithResource(requireContext(), R.drawable.ic_flashlight), Executor
+                { }) {}
+        }
 
         return view
     }
