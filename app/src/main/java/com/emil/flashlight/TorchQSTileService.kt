@@ -11,6 +11,9 @@ class TorchQSTileService : TileService() {
 
     private val torch: Torch by lazy { CameraTorch(this) }
     private val tileStatus: QuickSettingsTileStatus by lazy { SharedPreferencesQuickSettingsTileStatus(this) }
+    private val brightnessLevelStorage: BrightnessLevelStorage by lazy {
+        SharedPreferencesBrightnessLevelStorage(this)
+    }
 
     private var isTorchOn = false
     private var isTorchAvailable = true
@@ -21,7 +24,7 @@ class TorchQSTileService : TileService() {
             isTorchOn = isOn
             isTorchAvailable = true
             // The level may have changed while the tile wasn't listening
-            if (isOn) torch.currentStrengthLevel()?.let { strengthLevel = it }
+            if (isOn) torch.currentStrengthLevel()?.let(::rememberStrengthLevel)
             updateTile()
         }
 
@@ -31,7 +34,7 @@ class TorchQSTileService : TileService() {
         }
 
         override fun onStrengthLevelChanged(strengthLevel: Int) {
-            this@TorchQSTileService.strengthLevel = strengthLevel
+            rememberStrengthLevel(strengthLevel)
             updateTile()
         }
     }
@@ -51,6 +54,8 @@ class TorchQSTileService : TileService() {
         // The tile can only listen while it's in the panel; this also covers tiles added before
         // the app recorded it
         tileStatus.setTileAdded(true)
+        // The app may have changed the brightness while the tile wasn't listening
+        brightnessLevelStorage.loadBrightnessLevel()?.let { strengthLevel = it }
         isTorchAvailable = torch.isPresent
         torch.registerListener(listener)
         updateTile()
@@ -68,6 +73,11 @@ class TorchQSTileService : TileService() {
             isTorchAvailable = false
             updateTile()
         }
+    }
+
+    private fun rememberStrengthLevel(newStrengthLevel: Int) {
+        strengthLevel = newStrengthLevel
+        brightnessLevelStorage.saveBrightnessLevel(newStrengthLevel)
     }
 
     private fun updateTile() {

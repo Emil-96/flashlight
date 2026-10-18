@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.emil.flashlight.BrightnessLevelStorage
 import com.emil.flashlight.QuickSettingsTileStatus
+import com.emil.flashlight.SharedPreferencesBrightnessLevelStorage
 import com.emil.flashlight.SharedPreferencesQuickSettingsTileStatus
 import com.emil.flashlight.torch.CameraTorch
 import com.emil.flashlight.torch.Torch
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 class FlashlightViewModel(
     private val torch: Torch,
     private val tileStatus: QuickSettingsTileStatus,
+    private val brightnessLevelStorage: BrightnessLevelStorage,
 ) : ViewModel() {
 
     // Kept across subscriptions, so the brightness to turn on with survives the app going to the background
@@ -31,7 +34,9 @@ class FlashlightViewModel(
         isTorchPresent = torch.isPresent,
         isTorchAvailable = torch.isPresent,
         isTorchOn = false,
-        brightnessLevel = torch.clampToValidStrengthLevel(torch.currentStrengthLevel() ?: 0),
+        brightnessLevel = torch.clampToValidStrengthLevel(
+            brightnessLevelStorage.loadBrightnessLevel() ?: torch.currentStrengthLevel() ?: 0,
+        ),
         maximumBrightnessLevel = torch.maximumStrengthLevel,
         isQuickSettingsTileAdded = tileStatus.isTileAdded(),
     )
@@ -41,10 +46,13 @@ class FlashlightViewModel(
      * to survive rotation.
      */
     val uiState: StateFlow<FlashlightUiState> = combine(
-        flow { emitAll(torch.events().scan(lastKnownState, ::applyEvent)) },
+        flow { emitAll(torch.events().scan(stateWithSavedBrightnessLevel(), ::applyEvent)) },
         tileStatus.tileAddedChanges(),
     ) { torchState, isTileAdded -> torchState.copy(isQuickSettingsTileAdded = isTileAdded) }
-        .onEach { lastKnownState = it }
+        .onEach { state ->
+            lastKnownState = state
+            brightnessLevelStorage.saveBrightnessLevel(state.brightnessLevel)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), lastKnownState)
 
     fun onTorchToggled(isOn: Boolean) {
@@ -60,6 +68,12 @@ class FlashlightViewModel(
     /** Called with the result of the system's "add tile" dialog. */
     fun onQuickSettingsTileAdded() {
         tileStatus.setTileAdded(true)
+    }
+
+    /** The tile may have changed the brightness while the app wasn't listening. */
+    private fun stateWithSavedBrightnessLevel(): FlashlightUiState {
+        val savedBrightnessLevel = brightnessLevelStorage.loadBrightnessLevel() ?: return lastKnownState
+        return lastKnownState.copy(brightnessLevel = torch.clampToValidStrengthLevel(savedBrightnessLevel))
     }
 
     private fun applyEvent(state: FlashlightUiState, event: TorchEvent): FlashlightUiState =
@@ -89,6 +103,7 @@ class FlashlightViewModel(
                 FlashlightViewModel(
                     torch = CameraTorch(application),
                     tileStatus = SharedPreferencesQuickSettingsTileStatus(application),
+                    brightnessLevelStorage = SharedPreferencesBrightnessLevelStorage(application),
                 )
             }
         }
