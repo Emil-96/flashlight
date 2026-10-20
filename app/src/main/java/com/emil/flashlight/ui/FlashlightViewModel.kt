@@ -5,15 +5,20 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.emil.flashlight.AssistantRoleStatus
 import com.emil.flashlight.BrightnessLevelStorage
+import com.emil.flashlight.PowerButtonCardStatus
 import com.emil.flashlight.QuickSettingsTileStatus
+import com.emil.flashlight.RoleManagerAssistantRoleStatus
 import com.emil.flashlight.SharedPreferencesBrightnessLevelStorage
+import com.emil.flashlight.SharedPreferencesPowerButtonCardStatus
 import com.emil.flashlight.SharedPreferencesQuickSettingsTileStatus
 import com.emil.flashlight.torch.CameraTorch
 import com.emil.flashlight.torch.Torch
 import com.emil.flashlight.torch.TorchEvent
 import com.emil.flashlight.torch.clampToValidStrengthLevel
 import com.emil.flashlight.torch.events
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -27,7 +32,12 @@ class FlashlightViewModel(
     private val torch: Torch,
     private val tileStatus: QuickSettingsTileStatus,
     private val brightnessLevelStorage: BrightnessLevelStorage,
+    private val assistantRoleStatus: AssistantRoleStatus,
+    private val powerButtonCardStatus: PowerButtonCardStatus,
 ) : ViewModel() {
+
+    private val isAssistantRoleHeld = MutableStateFlow(assistantRoleStatus.isRoleHeld())
+    private val isPowerButtonCardDismissed = MutableStateFlow(powerButtonCardStatus.isDismissed())
 
     // Kept across subscriptions, so the brightness to turn on with survives the app going to the background
     private var lastKnownState = FlashlightUiState(
@@ -39,6 +49,9 @@ class FlashlightViewModel(
         ),
         maximumBrightnessLevel = torch.maximumStrengthLevel,
         isQuickSettingsTileAdded = tileStatus.isTileAdded(),
+        isAssistantRoleAvailable = assistantRoleStatus.isRoleAvailable,
+        isAssistantRoleHeld = isAssistantRoleHeld.value,
+        isPowerButtonCardDismissed = isPowerButtonCardDismissed.value,
     )
 
     /**
@@ -48,7 +61,15 @@ class FlashlightViewModel(
     val uiState: StateFlow<FlashlightUiState> = combine(
         flow { emitAll(torch.events().scan(stateWithSavedBrightnessLevel(), ::applyEvent)) },
         tileStatus.tileAddedChanges(),
-    ) { torchState, isTileAdded -> torchState.copy(isQuickSettingsTileAdded = isTileAdded) }
+        isAssistantRoleHeld,
+        isPowerButtonCardDismissed,
+    ) { torchState, isTileAdded, isRoleHeld, isCardDismissed ->
+        torchState.copy(
+            isQuickSettingsTileAdded = isTileAdded,
+            isAssistantRoleHeld = isRoleHeld,
+            isPowerButtonCardDismissed = isCardDismissed,
+        )
+    }
         .onEach { state ->
             lastKnownState = state
             brightnessLevelStorage.saveBrightnessLevel(state.brightnessLevel)
@@ -68,6 +89,16 @@ class FlashlightViewModel(
     /** Called with the result of the system's "add tile" dialog. */
     fun onQuickSettingsTileAdded() {
         tileStatus.setTileAdded(true)
+    }
+
+    /** The user may have changed the digital assistant in the settings while the app wasn't shown. */
+    fun onScreenResumed() {
+        isAssistantRoleHeld.value = assistantRoleStatus.isRoleHeld()
+    }
+
+    fun onPowerButtonCardDismissed() {
+        powerButtonCardStatus.setDismissed()
+        isPowerButtonCardDismissed.value = true
     }
 
     /** The tile may have changed the brightness while the app wasn't listening. */
@@ -104,6 +135,8 @@ class FlashlightViewModel(
                     torch = CameraTorch(application),
                     tileStatus = SharedPreferencesQuickSettingsTileStatus(application),
                     brightnessLevelStorage = SharedPreferencesBrightnessLevelStorage(application),
+                    assistantRoleStatus = RoleManagerAssistantRoleStatus(application),
+                    powerButtonCardStatus = SharedPreferencesPowerButtonCardStatus(application),
                 )
             }
         }

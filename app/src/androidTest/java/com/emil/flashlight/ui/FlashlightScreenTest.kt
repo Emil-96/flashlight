@@ -25,6 +25,7 @@ class FlashlightScreenTest {
     private val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
     private val brightnessLabel = targetContext.getString(R.string.brightness)
     private val addTileCardTitle = targetContext.getString(R.string.msg_title)
+    private val powerButtonCardTitle = targetContext.getString(R.string.power_button_title)
 
     private val torchOffState = FlashlightUiState(
         isTorchPresent = true,
@@ -33,11 +34,16 @@ class FlashlightScreenTest {
         brightnessLevel = 30,
         maximumBrightnessLevel = 45,
         isQuickSettingsTileAdded = false,
+        isAssistantRoleAvailable = true,
+        isAssistantRoleHeld = false,
+        isPowerButtonCardDismissed = false,
     )
 
     private fun showScreen(
         uiState: FlashlightUiState,
         onTorchToggled: (isOn: Boolean) -> Unit = {},
+        onPowerButtonSetupClicked: () -> Unit = {},
+        onPowerButtonCardDismissed: () -> Unit = {},
     ) {
         composeTestRule.setContent {
             FlashlightTheme {
@@ -46,6 +52,8 @@ class FlashlightScreenTest {
                     onTorchToggled = onTorchToggled,
                     onBrightnessChanged = {},
                     onAddTileClicked = {},
+                    onPowerButtonSetupClicked = onPowerButtonSetupClicked,
+                    onPowerButtonCardDismissed = onPowerButtonCardDismissed,
                     onPrivacyPolicyClicked = {},
                 )
             }
@@ -96,5 +104,43 @@ class FlashlightScreenTest {
         showScreen(torchOffState.copy(isQuickSettingsTileAdded = true))
 
         composeTestRule.onNodeWithText(addTileCardTitle).assertDoesNotExist()
+    }
+
+    @Test
+    fun powerButtonCardIsShownWhileTheAppIsNotTheAssistant() {
+        showScreen(torchOffState)
+
+        composeTestRule.onNodeWithText(powerButtonCardTitle).assertExists()
+    }
+
+    @Test
+    fun powerButtonCardIsHiddenOnceTheAppIsTheAssistant() {
+        showScreen(torchOffState.copy(isAssistantRoleHeld = true))
+
+        composeTestRule.onNodeWithText(powerButtonCardTitle).assertDoesNotExist()
+    }
+
+    @Test
+    fun powerButtonCardIsHiddenOnceDismissed() {
+        showScreen(torchOffState.copy(isPowerButtonCardDismissed = true))
+
+        composeTestRule.onNodeWithText(powerButtonCardTitle).assertDoesNotExist()
+    }
+
+    @Test
+    fun powerButtonCardButtonsCallBack() {
+        var setupClicks = 0
+        var dismissClicks = 0
+        showScreen(
+            torchOffState,
+            onPowerButtonSetupClicked = { setupClicks++ },
+            onPowerButtonCardDismissed = { dismissClicks++ },
+        )
+
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_open_settings)).performClick()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_dismiss)).performClick()
+
+        assertEquals(1, setupClicks)
+        assertEquals(1, dismissClicks)
     }
 }
