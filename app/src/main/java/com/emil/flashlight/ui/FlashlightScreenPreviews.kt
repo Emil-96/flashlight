@@ -14,12 +14,16 @@ private val torchOffState = FlashlightUiState(
     brightnessLevel = 30,
     maximumBrightnessLevel = 45,
     isQuickSettingsTileAdded = false,
+    isAssistantRoleAvailable = true,
+    isAssistantRoleHeld = false,
+    isPowerButtonCardDismissed = false,
 )
 
 private class FlashlightUiStatePreviewProvider : PreviewParameterProvider<FlashlightUiState> {
     override val values = sequenceOf(
         torchOffState,
-        torchOffState.copy(isTorchOn = true, isQuickSettingsTileAdded = true),
+        torchOffState.copy(isTorchOn = true, isQuickSettingsTileAdded = true, isAssistantRoleHeld = true),
+        torchOffState.copy(isQuickSettingsTileAdded = true),
         torchOffState.copy(isTorchAvailable = false),
         torchOffState.copy(maximumBrightnessLevel = 1, brightnessLevel = 1),
         torchOffState.copy(isTorchPresent = false, isTorchAvailable = false),
@@ -35,6 +39,8 @@ private fun FlashlightScreenPreviewContent(uiState: FlashlightUiState) {
             onTorchToggled = {},
             onBrightnessChanged = {},
             onAddTileClicked = {},
+            onPowerButtonSetupClicked = {},
+            onPowerButtonCardDismissed = {},
             onPrivacyPolicyClicked = {},
         )
     }

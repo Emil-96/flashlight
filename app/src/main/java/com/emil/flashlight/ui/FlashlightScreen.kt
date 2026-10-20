@@ -1,6 +1,10 @@
 package com.emil.flashlight.ui
 
 import android.app.StatusBarManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.emil.flashlight.R
@@ -58,6 +64,11 @@ fun FlashlightRoute(
     val uriHandler = LocalUriHandler.current
     val privacyPolicyUrl = stringResource(R.string.url_privacy)
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onScreenResumed()
+        onPauseOrDispose {}
+    }
+
     FlashlightScreen(
         uiState = uiState,
         onTorchToggled = viewModel::onTorchToggled,
@@ -71,6 +82,8 @@ fun FlashlightRoute(
                 }
             }
         },
+        onPowerButtonSetupClicked = { openDigitalAssistantSettings(context) },
+        onPowerButtonCardDismissed = viewModel::onPowerButtonCardDismissed,
         onPrivacyPolicyClicked = {
             try {
                 uriHandler.openUri(privacyPolicyUrl)
@@ -87,6 +100,8 @@ fun FlashlightScreen(
     onTorchToggled: (isOn: Boolean) -> Unit,
     onBrightnessChanged: (brightnessLevel: Int) -> Unit,
     onAddTileClicked: () -> Unit,
+    onPowerButtonSetupClicked: () -> Unit,
+    onPowerButtonCardDismissed: () -> Unit,
     onPrivacyPolicyClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -109,12 +124,19 @@ fun FlashlightScreen(
 
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.Bottom,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (!uiState.isQuickSettingsTileAdded) {
                     AddTileCard(
                         onClick = onAddTileClicked,
+                        modifier = Modifier.padding(horizontal = horizontalScreenPadding),
+                    )
+                }
+                if (uiState.showsPowerButtonCard) {
+                    PowerButtonCard(
+                        onSetupClicked = onPowerButtonSetupClicked,
+                        onDismissed = onPowerButtonCardDismissed,
                         modifier = Modifier.padding(horizontal = horizontalScreenPadding),
                     )
                 }
@@ -252,6 +274,42 @@ private fun AddTileCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** Dismissible, as the setup replaces the user's digital assistant, which many will want to keep. */
+@Composable
+private fun PowerButtonCard(
+    onSetupClicked: () -> Unit,
+    onDismissed: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
+            Text(
+                text = stringResource(R.string.power_button_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.power_button_text),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                TextButton(onClick = onDismissed) {
+                    Text(text = stringResource(R.string.power_button_dismiss))
+                }
+                TextButton(onClick = onSetupClicked) {
+                    Text(text = stringResource(R.string.power_button_open_settings))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PrivacyPolicyButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     FilledTonalButton(
@@ -262,6 +320,22 @@ private fun PrivacyPolicyButton(onClick: () -> Unit, modifier: Modifier = Modifi
         modifier = modifier.alpha(0.5f),
     ) {
         Text(text = stringResource(R.string.privacy))
+    }
+}
+
+/**
+ * Apps can't ask to become the digital assistant themselves, so this opens the setting. The
+ * power button gesture setting has no public intent; the card explains where to find it.
+ */
+private fun openDigitalAssistantSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+    } catch (exception: ActivityNotFoundException) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        } catch (exception: ActivityNotFoundException) {
+            // No settings screen to open; nothing sensible to do
+        }
     }
 }
 
