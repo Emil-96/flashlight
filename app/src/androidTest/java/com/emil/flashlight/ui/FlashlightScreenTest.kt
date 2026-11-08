@@ -44,6 +44,7 @@ class FlashlightScreenTest {
         onTorchToggled: (isOn: Boolean) -> Unit = {},
         onPowerButtonSetupClicked: () -> Unit = {},
         onPowerButtonCardDismissed: () -> Unit = {},
+        onSettingsClicked: () -> Unit = {},
     ) {
         composeTestRule.setContent {
             FlashlightTheme {
@@ -55,6 +56,7 @@ class FlashlightScreenTest {
                     onPowerButtonSetupClicked = onPowerButtonSetupClicked,
                     onPowerButtonCardDismissed = onPowerButtonCardDismissed,
                     onPrivacyPolicyClicked = {},
+                    onSettingsClicked = onSettingsClicked,
                 )
             }
         }
@@ -142,5 +144,15 @@ class FlashlightScreenTest {
 
         assertEquals(1, setupClicks)
         assertEquals(1, dismissClicks)
+    }
+
+    @Test
+    fun settingsButtonCallsBack() {
+        var settingsClicks = 0
+        showScreen(torchOffState, onSettingsClicked = { settingsClicks++ })
+
+        composeTestRule.onNodeWithContentDescription(targetContext.getString(R.string.settings)).performClick()
+
+        assertEquals(1, settingsClicks)
     }
 }

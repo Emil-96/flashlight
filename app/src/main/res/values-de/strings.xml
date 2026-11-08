@@ -12,5 +12,7 @@
     <string name="power_button_text">Lege diese App als digitalen Assistenten fest und stelle dann in den Gesten-Einstellungen das Gedrückthalten der Ein/Aus-Taste auf „Digitaler Assistent“. Gedrückthalten schaltet dann die Taschenlampe ein und zeigt die Regler, erneutes Gedrückthalten schaltet sie aus. Die App ersetzt dabei deinen bisherigen Assistenten.</string>
     <string name="power_button_open_settings">Einstellungen öffnen</string>
     <string name="power_button_dismiss">Nein danke</string>
+    <string name="settings">Einstellungen</string>
+    <string name="navigate_back">Zurück</string>
     <string name="privacy">Datenschutzerklärung</string>
 </resources>

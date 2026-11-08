@@ -42,6 +42,7 @@ private fun FlashlightScreenPreviewContent(uiState: FlashlightUiState) {
             onPowerButtonSetupClicked = {},
             onPowerButtonCardDismissed = {},
             onPrivacyPolicyClicked = {},
+            onSettingsClicked = {},
         )
     }
 }
