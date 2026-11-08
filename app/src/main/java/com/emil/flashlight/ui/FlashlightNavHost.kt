@@ -4,11 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.emil.flashlight.ui.settings.SettingsScreen
+import com.emil.flashlight.ui.settings.SettingsRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -18,12 +19,20 @@ object FlashlightDestination
 object SettingsDestination
 
 /**
+ * Settings are out of reach on the lock screen, so whoever holds a locked phone can't change
+ * them; a settings page left open is closed when the device locks.
+ *
  * Draws the theme background behind the pages, as the window background is a slightly different
  * color and would otherwise show through halfway through the transitions' cross-fade.
  */
 @Composable
 fun FlashlightNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    val isDeviceLocked = rememberIsDeviceLocked()
+
+    LaunchedEffect(isDeviceLocked) {
+        if (isDeviceLocked) navController.popBackStack(FlashlightDestination, inclusive = false)
+    }
 
     NavHost(
         navController = navController,
@@ -40,11 +49,12 @@ fun FlashlightNavHost(modifier: Modifier = Modifier) {
     ) {
         composable<FlashlightDestination> {
             FlashlightRoute(
+                showsSettingsButton = !isDeviceLocked,
                 onSettingsClicked = { navController.navigate(SettingsDestination) },
             )
         }
         composable<SettingsDestination> {
-            SettingsScreen(onBackClicked = { navController.popBackStack() })
+            SettingsRoute(onBackClicked = { navController.popBackStack() })
         }
     }
 }

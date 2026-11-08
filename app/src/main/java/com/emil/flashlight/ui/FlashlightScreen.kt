@@ -20,10 +20,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,13 +58,12 @@ private val horizontalScreenPadding = 24.dp
 /** Connects [FlashlightScreen] to the [FlashlightViewModel] and to the system. */
 @Composable
 fun FlashlightRoute(
+    showsSettingsButton: Boolean,
     onSettingsClicked: () -> Unit,
     viewModel: FlashlightViewModel = viewModel(factory = FlashlightViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-    val privacyPolicyUrl = stringResource(R.string.url_privacy)
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onScreenResumed()
@@ -76,6 +72,7 @@ fun FlashlightRoute(
 
     FlashlightScreen(
         uiState = uiState,
+        showsSettingsButton = showsSettingsButton,
         onTorchToggled = viewModel::onTorchToggled,
         onBrightnessChanged = viewModel::onBrightnessChanged,
         onAddTileClicked = {
@@ -89,13 +86,6 @@ fun FlashlightRoute(
         },
         onPowerButtonSetupClicked = { openDigitalAssistantSettings(context) },
         onPowerButtonCardDismissed = viewModel::onPowerButtonCardDismissed,
-        onPrivacyPolicyClicked = {
-            try {
-                uriHandler.openUri(privacyPolicyUrl)
-            } catch (exception: IllegalArgumentException) {
-                // No app can open links; nothing sensible to do
-            }
-        },
         onSettingsClicked = onSettingsClicked,
     )
 }
@@ -103,12 +93,12 @@ fun FlashlightRoute(
 @Composable
 fun FlashlightScreen(
     uiState: FlashlightUiState,
+    showsSettingsButton: Boolean,
     onTorchToggled: (isOn: Boolean) -> Unit,
     onBrightnessChanged: (brightnessLevel: Int) -> Unit,
     onAddTileClicked: () -> Unit,
     onPowerButtonSetupClicked: () -> Unit,
     onPowerButtonCardDismissed: () -> Unit,
-    onPrivacyPolicyClicked: () -> Unit,
     onSettingsClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -120,10 +110,12 @@ fun FlashlightScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 AppTitle()
-                SettingsButton(
-                    onClick = onSettingsClicked,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-                )
+                if (showsSettingsButton) {
+                    SettingsButton(
+                        onClick = onSettingsClicked,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+                    )
+                }
             }
 
             TorchControls(
@@ -134,7 +126,7 @@ fun FlashlightScreen(
             )
 
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = horizontalScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -151,10 +143,6 @@ fun FlashlightScreen(
                         modifier = Modifier.padding(horizontal = horizontalScreenPadding),
                     )
                 }
-                PrivacyPolicyButton(
-                    onClick = onPrivacyPolicyClicked,
-                    modifier = Modifier.padding(12.dp),
-                )
             }
         }
     }
@@ -328,19 +316,6 @@ private fun PowerButtonCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PrivacyPolicyButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalButton(
-        onClick = onClick,
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        modifier = modifier.alpha(0.5f),
-    ) {
-        Text(text = stringResource(R.string.privacy))
     }
 }
 

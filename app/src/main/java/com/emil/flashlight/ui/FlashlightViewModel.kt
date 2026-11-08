@@ -7,13 +7,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.emil.flashlight.AssistantRoleStatus
 import com.emil.flashlight.BrightnessLevelStorage
+import com.emil.flashlight.FlashlightSettings
 import com.emil.flashlight.PowerButtonCardStatus
 import com.emil.flashlight.QuickSettingsTileStatus
 import com.emil.flashlight.RoleManagerAssistantRoleStatus
 import com.emil.flashlight.SharedPreferencesBrightnessLevelStorage
+import com.emil.flashlight.SharedPreferencesFlashlightSettings
 import com.emil.flashlight.SharedPreferencesPowerButtonCardStatus
 import com.emil.flashlight.SharedPreferencesQuickSettingsTileStatus
-import com.emil.flashlight.torch.CameraTorch
+import com.emil.flashlight.createTorch
+import com.emil.flashlight.startBrightnessLevel
 import com.emil.flashlight.torch.Torch
 import com.emil.flashlight.torch.TorchEvent
 import com.emil.flashlight.torch.clampToValidStrengthLevel
@@ -34,12 +37,20 @@ class FlashlightViewModel(
     private val brightnessLevelStorage: BrightnessLevelStorage,
     private val assistantRoleStatus: AssistantRoleStatus,
     private val powerButtonCardStatus: PowerButtonCardStatus,
+    private val settings: FlashlightSettings,
 ) : ViewModel() {
 
     private val isAssistantRoleHeld = MutableStateFlow(assistantRoleStatus.isRoleHeld())
     private val isPowerButtonCardDismissed = MutableStateFlow(powerButtonCardStatus.isDismissed())
 
-    // Kept across subscriptions, so the brightness to turn on with survives the app going to the background
+    // Bumped when the settings may have changed, to show the new brightness to turn on at
+    private val settingsChanges = MutableStateFlow(0)
+
+    /**
+     * Kept across subscriptions, so the brightness to turn on with survives the app going to the
+     * background. Its brightness is the last level used; [uiState] shows the start brightness
+     * from the settings instead while the torch is off.
+     */
     private var lastKnownState = FlashlightUiState(
         isTorchPresent = torch.isPresent,
         isTorchAvailable = torch.isPresent,
@@ -59,22 +70,22 @@ class FlashlightViewModel(
      * to survive rotation.
      */
     val uiState: StateFlow<FlashlightUiState> = combine(
-        flow { emitAll(torch.events().scan(stateWithSavedBrightnessLevel(), ::applyEvent)) },
+        flow { emitAll(torch.events().scan(stateWithSavedBrightnessLevel(), ::applyEvent)) }
+            .onEach { state ->
+                lastKnownState = state
+                if (state.isTorchOn) brightnessLevelStorage.saveBrightnessLevel(state.brightnessLevel)
+            },
         tileStatus.tileAddedChanges(),
         isAssistantRoleHeld,
         isPowerButtonCardDismissed,
-    ) { torchState, isTileAdded, isRoleHeld, isCardDismissed ->
-        torchState.copy(
+        settingsChanges,
+    ) { torchState, isTileAdded, isRoleHeld, isCardDismissed, _ ->
+        withStartBrightness(torchState).copy(
             isQuickSettingsTileAdded = isTileAdded,
             isAssistantRoleHeld = isRoleHeld,
             isPowerButtonCardDismissed = isCardDismissed,
         )
-    }
-        .onEach { state ->
-            lastKnownState = state
-            brightnessLevelStorage.saveBrightnessLevel(state.brightnessLevel)
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), lastKnownState)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), withStartBrightness(lastKnownState))
 
     fun onTorchToggled(isOn: Boolean) {
         // The new state arrives as a torch event; if switching fails, nothing changes
@@ -91,15 +102,23 @@ class FlashlightViewModel(
         tileStatus.setTileAdded(true)
     }
 
-    /** The user may have changed the digital assistant in the settings while the app wasn't shown. */
+    /** The user may have changed the digital assistant or the app's settings while the screen wasn't shown. */
     fun onScreenResumed() {
         isAssistantRoleHeld.value = assistantRoleStatus.isRoleHeld()
+        settingsChanges.value++
     }
 
     fun onPowerButtonCardDismissed() {
         powerButtonCardStatus.setDismissed()
         isPowerButtonCardDismissed.value = true
     }
+
+    private fun withStartBrightness(state: FlashlightUiState): FlashlightUiState =
+        if (state.isTorchOn) {
+            state
+        } else {
+            state.copy(brightnessLevel = settings.startBrightnessLevel(torch, lastBrightnessLevel = state.brightnessLevel))
+        }
 
     /** The tile may have changed the brightness while the app wasn't listening. */
     private fun stateWithSavedBrightnessLevel(): FlashlightUiState {
@@ -132,11 +151,12 @@ class FlashlightViewModel(
             initializer {
                 val application = this[APPLICATION_KEY]!!
                 FlashlightViewModel(
-                    torch = CameraTorch(application),
+                    torch = application.createTorch(),
                     tileStatus = SharedPreferencesQuickSettingsTileStatus(application),
                     brightnessLevelStorage = SharedPreferencesBrightnessLevelStorage(application),
                     assistantRoleStatus = RoleManagerAssistantRoleStatus(application),
                     powerButtonCardStatus = SharedPreferencesPowerButtonCardStatus(application),
+                    settings = SharedPreferencesFlashlightSettings(application),
                 )
             }
         }

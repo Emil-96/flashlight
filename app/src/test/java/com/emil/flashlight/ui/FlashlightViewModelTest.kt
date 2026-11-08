@@ -2,8 +2,10 @@ package com.emil.flashlight.ui
 
 import com.emil.flashlight.FakeAssistantRoleStatus
 import com.emil.flashlight.FakeBrightnessLevelStorage
+import com.emil.flashlight.FakeFlashlightSettings
 import com.emil.flashlight.FakePowerButtonCardStatus
 import com.emil.flashlight.FakeQuickSettingsTileStatus
+import com.emil.flashlight.StartBrightness
 import com.emil.flashlight.torch.FakeTorch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,7 +42,8 @@ class FlashlightViewModelTest {
         brightnessLevelStorage: FakeBrightnessLevelStorage = FakeBrightnessLevelStorage(),
         assistantRoleStatus: FakeAssistantRoleStatus = FakeAssistantRoleStatus(),
         powerButtonCardStatus: FakePowerButtonCardStatus = FakePowerButtonCardStatus(),
-    ) = FlashlightViewModel(torch, tileStatus, brightnessLevelStorage, assistantRoleStatus, powerButtonCardStatus)
+        settings: FakeFlashlightSettings = FakeFlashlightSettings(),
+    ) = FlashlightViewModel(torch, tileStatus, brightnessLevelStorage, assistantRoleStatus, powerButtonCardStatus, settings)
 
     /** The view model only listens to the torch while its state is collected, like on screen. */
     private fun TestScope.collectUiState(viewModel: FlashlightViewModel) {
@@ -297,5 +300,55 @@ class FlashlightViewModelTest {
         collectUiState(viewModel)
 
         assertEquals(9, viewModel.uiState.value.brightnessLevel)
+    }
+
+    @Test
+    fun `full start brightness is shown and used while the torch is off`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = createViewModel(
+            torch = torch,
+            brightnessLevelStorage = FakeBrightnessLevelStorage(savedBrightnessLevel = 12),
+            settings = FakeFlashlightSettings(startBrightness = StartBrightness.FULL),
+        )
+        collectUiState(viewModel)
+        assertEquals(45, viewModel.uiState.value.brightnessLevel)
+
+        viewModel.onTorchToggled(isOn = true)
+
+        assertEquals(listOf(45), torch.turnOnRequests)
+    }
+
+    @Test
+    fun `turning off returns the slider to the start brightness but keeps the last level saved`() = runTest {
+        val torch = FakeTorch()
+        val brightnessLevelStorage = FakeBrightnessLevelStorage()
+        val viewModel = createViewModel(
+            torch = torch,
+            brightnessLevelStorage = brightnessLevelStorage,
+            settings = FakeFlashlightSettings(startBrightness = StartBrightness.FIXED, fixedBrightnessLevel = 20),
+        )
+        collectUiState(viewModel)
+
+        viewModel.onBrightnessChanged(7)
+        assertEquals(7, viewModel.uiState.value.brightnessLevel)
+        viewModel.onTorchToggled(isOn = false)
+
+        assertEquals(20, viewModel.uiState.value.brightnessLevel)
+        assertEquals(7, brightnessLevelStorage.savedBrightnessLevel)
+    }
+
+    @Test
+    fun `changed start brightness is shown when the screen resumes`() = runTest {
+        val settings = FakeFlashlightSettings()
+        val viewModel = createViewModel(
+            brightnessLevelStorage = FakeBrightnessLevelStorage(savedBrightnessLevel = 12),
+            settings = settings,
+        )
+        collectUiState(viewModel)
+
+        settings.startBrightness = StartBrightness.FULL
+        viewModel.onScreenResumed()
+
+        assertEquals(45, viewModel.uiState.value.brightnessLevel)
     }
 }

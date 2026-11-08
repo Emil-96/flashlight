@@ -45,17 +45,18 @@ class FlashlightScreenTest {
         onPowerButtonSetupClicked: () -> Unit = {},
         onPowerButtonCardDismissed: () -> Unit = {},
         onSettingsClicked: () -> Unit = {},
+        showsSettingsButton: Boolean = true,
     ) {
         composeTestRule.setContent {
             FlashlightTheme {
                 FlashlightScreen(
                     uiState = uiState,
+                    showsSettingsButton = showsSettingsButton,
                     onTorchToggled = onTorchToggled,
                     onBrightnessChanged = {},
                     onAddTileClicked = {},
                     onPowerButtonSetupClicked = onPowerButtonSetupClicked,
                     onPowerButtonCardDismissed = onPowerButtonCardDismissed,
-                    onPrivacyPolicyClicked = {},
                     onSettingsClicked = onSettingsClicked,
                 )
             }
@@ -154,5 +155,12 @@ class FlashlightScreenTest {
         composeTestRule.onNodeWithContentDescription(targetContext.getString(R.string.settings)).performClick()
 
         assertEquals(1, settingsClicks)
+    }
+
+    @Test
+    fun settingsButtonIsHiddenWhileLocked() {
+        showScreen(torchOffState, showsSettingsButton = false)
+
+        composeTestRule.onNodeWithContentDescription(targetContext.getString(R.string.settings)).assertDoesNotExist()
     }
 }
