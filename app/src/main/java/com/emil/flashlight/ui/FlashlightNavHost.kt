@@ -22,6 +22,12 @@ fun FlashlightNavHost(modifier: Modifier = Modifier) {
         navController = navController,
         startDestination = FlashlightDestination,
         modifier = modifier,
+        enterTransition = { forwardEnterTransition() },
+        exitTransition = { forwardExitTransition() },
+        popEnterTransition = { backEnterTransition() },
+        popExitTransition = { backExitTransition() },
+        predictivePopEnterTransition = { backEnterTransition() },
+        predictivePopExitTransition = { backExitTransition() },
     ) {
         composable<FlashlightDestination> {
             FlashlightRoute(
