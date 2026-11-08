@@ -11,6 +11,8 @@
     <string name="power_button_text">Set this app as your digital assistant, then set \"Press &amp; hold power button\" in the gesture settings to \"Digital assistant\". Holding the power button then turns the flashlight on and shows these controls; holding it again turns it off. This replaces your current assistant.</string>
     <string name="power_button_open_settings">Open settings</string>
     <string name="power_button_dismiss">No thanks</string>
+    <string name="settings">Settings</string>
+    <string name="navigate_back">Back</string>
     <string name="privacy">Privacy Policy</string>
 
     <string name="url_privacy" translatable="false">https://github.com/Emil-96/privacy_policies/blob/main/projects/mobile/flashlight/PRIVACY_POLICY.md</string>

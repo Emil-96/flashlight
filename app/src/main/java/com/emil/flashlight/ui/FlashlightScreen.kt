@@ -18,10 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -57,6 +61,7 @@ private val horizontalScreenPadding = 24.dp
 /** Connects [FlashlightScreen] to the [FlashlightViewModel] and to the system. */
 @Composable
 fun FlashlightRoute(
+    onSettingsClicked: () -> Unit,
     viewModel: FlashlightViewModel = viewModel(factory = FlashlightViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +96,7 @@ fun FlashlightRoute(
                 // No app can open links; nothing sensible to do
             }
         },
+        onSettingsClicked = onSettingsClicked,
     )
 }
 
@@ -103,6 +109,7 @@ fun FlashlightScreen(
     onPowerButtonSetupClicked: () -> Unit,
     onPowerButtonCardDismissed: () -> Unit,
     onPrivacyPolicyClicked: () -> Unit,
+    onSettingsClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -113,6 +120,10 @@ fun FlashlightScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 AppTitle()
+                SettingsButton(
+                    onClick = onSettingsClicked,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+                )
             }
 
             TorchControls(
@@ -156,6 +167,16 @@ private fun AppTitle(modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.headlineLarge,
         modifier = modifier,
     )
+}
+
+@Composable
+private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = Icons.Rounded.Settings,
+            contentDescription = stringResource(R.string.settings),
+        )
+    }
 }
 
 @Composable
