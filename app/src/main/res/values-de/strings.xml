@@ -15,4 +15,21 @@
     <string name="settings">Einstellungen</string>
     <string name="navigate_back">Zurück</string>
     <string name="privacy">Datenschutzerklärung</string>
+    <string name="settings_section_flashlight">Taschenlampe</string>
+    <string name="settings_start_brightness">Helligkeit beim Einschalten</string>
+    <string name="settings_start_brightness_last_used">Zuletzt verwendet</string>
+    <string name="settings_start_brightness_full">Volle Helligkeit</string>
+    <string name="settings_start_brightness_fixed">Feste Stufe</string>
+    <string name="settings_fixed_brightness">Feste Stufe</string>
+    <string name="settings_auto_off">Automatisch ausschalten</string>
+    <string name="settings_auto_off_summary">Ein paar Minuten nachdem die App geschlossen wurde</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_turn_on_when_opened">Beim Öffnen der App einschalten</string>
+    <string name="settings_turn_off_when_left">Beim Verlassen der App ausschalten</string>
+    <string name="settings_turn_off_when_left_summary">Nicht, wenn der Bildschirm ausgeht</string>
+    <string name="settings_section_assistant">Ein/Aus-Taste &amp; Assistent</string>
+    <string name="settings_open_when_unlocked">App öffnen, wenn entsperrt</string>
+    <string name="settings_open_when_unlocked_summary">Nach dem Einschalten die Regler anzeigen</string>
+    <string name="settings_open_when_locked">App öffnen, wenn gesperrt</string>
+    <string name="settings_open_when_locked_summary">Die Regler auf dem Sperrbildschirm anzeigen</string>
 </resources>

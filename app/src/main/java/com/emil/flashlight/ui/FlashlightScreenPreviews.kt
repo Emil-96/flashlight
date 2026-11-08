@@ -36,12 +36,12 @@ private fun FlashlightScreenPreviewContent(uiState: FlashlightUiState) {
     FlashlightTheme(useDynamicColor = false) {
         FlashlightScreen(
             uiState = uiState,
+            showsSettingsButton = true,
             onTorchToggled = {},
             onBrightnessChanged = {},
             onAddTileClicked = {},
             onPowerButtonSetupClicked = {},
             onPowerButtonCardDismissed = {},
-            onPrivacyPolicyClicked = {},
             onSettingsClicked = {},
         )
     }
