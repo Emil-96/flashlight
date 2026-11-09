@@ -34,7 +34,7 @@ private fun FlashlightScreenPreviewContent(uiState: FlashlightUiState) {
             uiState = uiState,
             showsSettingsButton = true,
             onTorchToggled = {},
-            onBrightnessChanged = {},
+            onBrightnessChanged = { _, _ -> },
             onSettingsCardDismissed = {},
             onSettingsClicked = {},
         )

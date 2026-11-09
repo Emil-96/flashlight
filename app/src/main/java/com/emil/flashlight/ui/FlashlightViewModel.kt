@@ -40,6 +40,12 @@ class FlashlightViewModel(
     private val settingsChanges = MutableStateFlow(0)
 
     /**
+     * Set when sliding to 0 turns the torch off: the level the slide started at, to keep as the
+     * last used one instead of the low levels passed on the way down. Applied by the off event.
+     */
+    private var levelToKeepWhenTurnedOff: Int? = null
+
+    /**
      * Kept across subscriptions, so the brightness to turn on with survives the app going to the
      * background. Its brightness is the last level used; [uiState] shows the start brightness
      * from the settings instead while the torch is off.
@@ -72,13 +78,23 @@ class FlashlightViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), withStartBrightness(lastKnownState))
 
     fun onTorchToggled(isOn: Boolean) {
+        levelToKeepWhenTurnedOff = null
         // The new state arrives as a torch event; if switching fails, nothing changes
         if (isOn) torch.turnOn(uiState.value.brightnessLevel) else torch.turnOff()
     }
 
-    /** Level 0 turns the torch off; any other level turns it on at that brightness. */
-    fun onBrightnessChanged(brightnessLevel: Int) {
-        if (brightnessLevel == 0) torch.turnOff() else torch.turnOn(brightnessLevel)
+    /**
+     * Level 0 turns the torch off; any other level turns it on at that brightness.
+     * [levelBeforeSliding] is the level the torch was lit at when the slide started, if it was lit.
+     */
+    fun onBrightnessChanged(brightnessLevel: Int, levelBeforeSliding: Int? = null) {
+        if (brightnessLevel == 0) {
+            levelToKeepWhenTurnedOff = levelBeforeSliding?.let(torch::clampToValidStrengthLevel)
+            torch.turnOff()
+        } else {
+            levelToKeepWhenTurnedOff = null
+            torch.turnOn(brightnessLevel)
+        }
     }
 
     /** The user may have changed the app's settings while the screen wasn't shown. */
@@ -113,7 +129,7 @@ class FlashlightViewModel(
                 brightnessLevel = if (event.isOn) {
                     torch.currentStrengthLevel() ?: state.brightnessLevel
                 } else {
-                    state.brightnessLevel
+                    takeLevelToKeepWhenTurnedOff() ?: state.brightnessLevel
                 },
             )
 
@@ -123,6 +139,13 @@ class FlashlightViewModel(
                 brightnessLevel = torch.clampToValidStrengthLevel(event.strengthLevel),
             )
         }
+
+    private fun takeLevelToKeepWhenTurnedOff(): Int? {
+        val level = levelToKeepWhenTurnedOff ?: return null
+        levelToKeepWhenTurnedOff = null
+        brightnessLevelStorage.saveBrightnessLevel(level)
+        return level
+    }
 
     companion object {
         val Factory = viewModelFactory {
