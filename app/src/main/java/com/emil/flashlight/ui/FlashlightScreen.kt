@@ -1,10 +1,10 @@
 package com.emil.flashlight.ui
 
-import android.app.StatusBarManager
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,27 +43,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.emil.flashlight.R
-import com.emil.flashlight.requestAddingQuickSettingsTile
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 private val horizontalScreenPadding = 24.dp
 private val brightnessSliderWidth = 96.dp
 
-/** Connects [FlashlightScreen] to the [FlashlightViewModel] and to the system. */
+/** Connects [FlashlightScreen] to the [FlashlightViewModel]. */
 @Composable
 fun FlashlightRoute(
     showsSettingsButton: Boolean,
@@ -71,7 +70,6 @@ fun FlashlightRoute(
     viewModel: FlashlightViewModel = viewModel(factory = FlashlightViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onScreenResumed()
@@ -83,17 +81,7 @@ fun FlashlightRoute(
         showsSettingsButton = showsSettingsButton,
         onTorchToggled = viewModel::onTorchToggled,
         onBrightnessChanged = viewModel::onBrightnessChanged,
-        onAddTileClicked = {
-            requestAddingQuickSettingsTile(context) { resultCode ->
-                if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
-                    resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
-                ) {
-                    viewModel.onQuickSettingsTileAdded()
-                }
-            }
-        },
-        onPowerButtonSetupClicked = { openDigitalAssistantSettings(context) },
-        onPowerButtonCardDismissed = viewModel::onPowerButtonCardDismissed,
+        onSettingsCardDismissed = viewModel::onSettingsCardDismissed,
         onSettingsClicked = onSettingsClicked,
     )
 }
@@ -104,14 +92,11 @@ fun FlashlightScreen(
     showsSettingsButton: Boolean,
     onTorchToggled: (isOn: Boolean) -> Unit,
     onBrightnessChanged: (brightnessLevel: Int) -> Unit,
-    onAddTileClicked: () -> Unit,
-    onPowerButtonSetupClicked: () -> Unit,
-    onPowerButtonCardDismissed: () -> Unit,
+    onSettingsCardDismissed: () -> Unit,
     onSettingsClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        // The brightness slider takes the space left between the title and the cards
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
@@ -126,6 +111,7 @@ fun FlashlightScreen(
                 }
             }
 
+            // Centred in the space the card leaves, so it glides to the middle as the card collapses
             TorchControls(
                 uiState = uiState,
                 onTorchToggled = onTorchToggled,
@@ -133,24 +119,22 @@ fun FlashlightScreen(
                 modifier = Modifier.weight(1f).padding(horizontal = horizontalScreenPadding),
             )
 
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = horizontalScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            // The settings can't be opened while locked, so the card would point nowhere
+            AnimatedVisibility(
+                visible = showsSettingsButton && !uiState.isSettingsCardDismissed,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
             ) {
-                if (!uiState.isQuickSettingsTileAdded) {
-                    AddTileCard(
-                        onClick = onAddTileClicked,
-                        modifier = Modifier.padding(horizontal = horizontalScreenPadding),
-                    )
-                }
-                if (uiState.showsPowerButtonCard) {
-                    PowerButtonCard(
-                        onSetupClicked = onPowerButtonSetupClicked,
-                        onDismissed = onPowerButtonCardDismissed,
-                        modifier = Modifier.padding(horizontal = horizontalScreenPadding),
-                    )
-                }
+                SettingsCard(
+                    onOpenSettingsClicked = onSettingsClicked,
+                    onDismissed = onSettingsCardDismissed,
+                    modifier = Modifier.padding(
+                        start = horizontalScreenPadding,
+                        top = 16.dp,
+                        end = horizontalScreenPadding,
+                        bottom = horizontalScreenPadding,
+                    ),
+                )
             }
         }
     }
@@ -184,14 +168,9 @@ private fun TorchControls(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TorchSwitchRow(
-            isTorchOn = uiState.isTorchOn,
-            isEnabled = uiState.areControlsEnabled,
-            onTorchToggled = onTorchToggled,
-        )
         if (uiState.supportsBrightnessControl) {
             BrightnessSlider(
                 brightnessLevel = uiState.brightnessLevel,
@@ -199,44 +178,67 @@ private fun TorchControls(
                 isEnabled = uiState.areControlsEnabled,
                 onBrightnessChanged = onBrightnessChanged,
                 modifier = Modifier
-                    .padding(vertical = 16.dp)
                     .weight(1f, fill = false)
                     .heightIn(min = 160.dp, max = 400.dp)
                     .fillMaxHeight(),
             )
         }
+        VerticalTorchSwitch(
+            isTorchOn = uiState.isTorchOn,
+            isEnabled = uiState.areControlsEnabled,
+            onTorchToggled = onTorchToggled,
+        )
     }
 }
 
-/** The whole row toggles, so tapping the label works too and TalkBack reads it as one switch. */
+/**
+ * Material 3 has no vertical switch, so this turns its switch upright, on at the top like the
+ * slider on a real flashlight, and enlarges it to be the screen's main control.
+ */
 @Composable
-private fun TorchSwitchRow(
+private fun VerticalTorchSwitch(
     isTorchOn: Boolean,
     isEnabled: Boolean,
     onTorchToggled: (isOn: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val interactionSource = remember { MutableInteractionSource() }
+    val label = stringResource(R.string.title)
+
+    Box(
         modifier = modifier
-            .fillMaxWidth()
             .toggleable(
                 value = isTorchOn,
                 enabled = isEnabled,
                 role = Role.Switch,
+                interactionSource = interactionSource,
+                // The switch shows the press itself
+                indication = null,
                 onValueChange = onTorchToggled,
             )
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .semantics { contentDescription = label },
     ) {
-        Text(
-            text = stringResource(R.string.title),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 8.dp)
-                .alpha(if (isEnabled) 1f else 0.38f),
+        Switch(
+            checked = isTorchOn,
+            onCheckedChange = null,
+            enabled = isEnabled,
+            interactionSource = interactionSource,
+            modifier = Modifier.rotatedUpright(scale = 1.5f),
         )
-        Switch(checked = isTorchOn, onCheckedChange = null, enabled = isEnabled)
+    }
+}
+
+/** Turns the content a quarter anticlockwise and scales it, taking up the space it then covers. */
+private fun Modifier.rotatedUpright(scale: Float): Modifier = layout { measurable, _ ->
+    val placeable = measurable.measure(Constraints())
+    val width = (placeable.height * scale).roundToInt()
+    val height = (placeable.width * scale).roundToInt()
+    layout(width, height) {
+        placeable.placeWithLayer(x = (width - placeable.width) / 2, y = (height - placeable.height) / 2) {
+            rotationZ = -90f
+            scaleX = scale
+            scaleY = scale
+        }
     }
 }
 
@@ -307,31 +309,10 @@ private fun BrightnessSlider(
     )
 }
 
+/** Points to the settings, where the power button, the tile and the other options are set up. */
 @Composable
-private fun AddTileCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ElevatedCard(
-        onClick = onClick,
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.msg_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.msg_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-}
-
-/** Dismissible, as the setup replaces the user's digital assistant, which many will want to keep. */
-@Composable
-private fun PowerButtonCard(
-    onSetupClicked: () -> Unit,
+private fun SettingsCard(
+    onOpenSettingsClicked: () -> Unit,
     onDismissed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -341,12 +322,12 @@ private fun PowerButtonCard(
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
             Text(
-                text = stringResource(R.string.power_button_title),
+                text = stringResource(R.string.settings_card_title),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.power_button_text),
+                text = stringResource(R.string.settings_card_text),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(
@@ -354,28 +335,12 @@ private fun PowerButtonCard(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) {
                 TextButton(onClick = onDismissed) {
-                    Text(text = stringResource(R.string.power_button_dismiss))
+                    Text(text = stringResource(R.string.settings_card_dismiss))
                 }
-                TextButton(onClick = onSetupClicked) {
-                    Text(text = stringResource(R.string.power_button_open_settings))
+                TextButton(onClick = onOpenSettingsClicked) {
+                    Text(text = stringResource(R.string.settings_card_open))
                 }
             }
-        }
-    }
-}
-
-/**
- * Apps can't ask to become the digital assistant themselves, so this opens the setting. The
- * power button gesture setting has no public intent; the card explains where to find it.
- */
-private fun openDigitalAssistantSettings(context: Context) {
-    try {
-        context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-    } catch (exception: ActivityNotFoundException) {
-        try {
-            context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-        } catch (exception: ActivityNotFoundException) {
-            // No settings screen to open; nothing sensible to do
         }
     }
 }

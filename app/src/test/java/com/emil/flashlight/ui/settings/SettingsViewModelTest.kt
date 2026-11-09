@@ -1,16 +1,39 @@
 package com.emil.flashlight.ui.settings
 
+import com.emil.flashlight.FakeAssistantRoleStatus
 import com.emil.flashlight.FakeFlashlightSettings
+import com.emil.flashlight.FakeQuickSettingsTileStatus
 import com.emil.flashlight.StartBrightness
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
-    private fun createViewModel(settings: FakeFlashlightSettings = FakeFlashlightSettings()) =
-        SettingsViewModel(settings, maximumBrightnessLevel = 45)
+    @Before
+    fun setMainDispatcher() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(
+        settings: FakeFlashlightSettings = FakeFlashlightSettings(),
+        tileStatus: FakeQuickSettingsTileStatus = FakeQuickSettingsTileStatus(),
+        assistantRoleStatus: FakeAssistantRoleStatus = FakeAssistantRoleStatus(),
+    ) = SettingsViewModel(settings, maximumBrightnessLevel = 45, tileStatus, assistantRoleStatus)
 
     @Test
     fun `initial state reflects the saved settings`() {
@@ -74,5 +97,70 @@ class SettingsViewModelTest {
 
         viewModel.onFixedBrightnessLevelChanged(0)
         assertEquals(1, settings.fixedBrightnessLevel)
+    }
+
+    @Test
+    fun `initial state reflects whether the tile is added`() {
+        val viewModel = createViewModel(tileStatus = FakeQuickSettingsTileStatus(isTileAdded = true))
+
+        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+    }
+
+    @Test
+    fun `adding or removing the tile is shown`() {
+        val tileStatus = FakeQuickSettingsTileStatus(isTileAdded = false)
+        val viewModel = createViewModel(tileStatus = tileStatus)
+
+        tileStatus.setTileAdded(true)
+        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+
+        tileStatus.setTileAdded(false)
+        assertFalse(viewModel.uiState.value.isQuickSettingsTileAdded)
+    }
+
+    @Test
+    fun `tile added through the system dialog is recorded`() {
+        val tileStatus = FakeQuickSettingsTileStatus(isTileAdded = false)
+        val viewModel = createViewModel(tileStatus = tileStatus)
+
+        viewModel.onQuickSettingsTileAdded()
+
+        assertTrue(tileStatus.isTileAdded())
+        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+    }
+
+    @Test
+    fun `power button setup is shown while the app isn't the assistant`() {
+        val viewModel = createViewModel(assistantRoleStatus = FakeAssistantRoleStatus(isHeld = false))
+
+        assertTrue(viewModel.uiState.value.showsPowerButtonSetup)
+    }
+
+    @Test
+    fun `power button setup is hidden while the app is the assistant`() {
+        val viewModel = createViewModel(assistantRoleStatus = FakeAssistantRoleStatus(isHeld = true))
+
+        assertFalse(viewModel.uiState.value.showsPowerButtonSetup)
+    }
+
+    @Test
+    fun `power button setup is hidden when the device has no assistant setting`() {
+        val viewModel = createViewModel(assistantRoleStatus = FakeAssistantRoleStatus(isRoleAvailable = false))
+
+        assertFalse(viewModel.uiState.value.showsPowerButtonSetup)
+    }
+
+    @Test
+    fun `assistant changed in the system settings is shown when the screen resumes`() {
+        val assistantRoleStatus = FakeAssistantRoleStatus(isHeld = false)
+        val viewModel = createViewModel(assistantRoleStatus = assistantRoleStatus)
+
+        assistantRoleStatus.isHeld = true
+        viewModel.onScreenResumed()
+        assertFalse(viewModel.uiState.value.showsPowerButtonSetup)
+
+        assistantRoleStatus.isHeld = false
+        viewModel.onScreenResumed()
+        assertTrue(viewModel.uiState.value.showsPowerButtonSetup)
     }
 }

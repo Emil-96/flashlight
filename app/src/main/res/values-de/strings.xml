@@ -10,9 +10,12 @@
     <string name="torch_unavailable">Taschenlampe nicht verfügbar</string>
     <string name="power_button_title">Licht per Ein/Aus-Taste</string>
     <string name="power_button_text">Lege diese App als digitalen Assistenten fest und stelle dann in den Gesten-Einstellungen das Gedrückthalten der Ein/Aus-Taste auf „Digitaler Assistent“. Gedrückthalten schaltet dann die Taschenlampe ein und zeigt die Regler, erneutes Gedrückthalten schaltet sie aus. Die App ersetzt dabei deinen bisherigen Assistenten.</string>
-    <string name="power_button_open_settings">Einstellungen öffnen</string>
-    <string name="power_button_dismiss">Nein danke</string>
     <string name="settings">Einstellungen</string>
+    <string name="settings_card_title">Mehr in den Einstellungen</string>
+    <string name="settings_card_text">Schalte das Licht per Ein/Aus-Taste, füge die Kachel zu den Schnelleinstellungen hinzu und lege fest, wann sich die Taschenlampe ein- und ausschaltet.</string>
+    <string name="settings_card_dismiss">Ausblenden</string>
+    <string name="settings_card_open">Einstellungen öffnen</string>
+    <string name="settings_section_about">Über die App</string>
     <string name="navigate_back">Zurück</string>
     <string name="privacy">Datenschutzerklärung</string>
     <string name="settings_section_flashlight">Taschenlampe</string>

@@ -1,6 +1,6 @@
 package com.emil.flashlight
 
-class FakePowerButtonCardStatus(private var isDismissed: Boolean = false) : PowerButtonCardStatus {
+class FakeSettingsCardStatus(private var isDismissed: Boolean = false) : SettingsCardStatus {
 
     override fun isDismissed(): Boolean = isDismissed
 

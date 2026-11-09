@@ -2,7 +2,7 @@ package com.emil.flashlight.ui
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,8 +24,8 @@ class FlashlightScreenTest {
 
     private val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
     private val brightnessLabel = targetContext.getString(R.string.brightness)
-    private val addTileCardTitle = targetContext.getString(R.string.msg_title)
-    private val powerButtonCardTitle = targetContext.getString(R.string.power_button_title)
+    private val torchSwitchLabel = targetContext.getString(R.string.title)
+    private val settingsCardTitle = targetContext.getString(R.string.settings_card_title)
 
     private val torchOffState = FlashlightUiState(
         isTorchPresent = true,
@@ -33,17 +33,13 @@ class FlashlightScreenTest {
         isTorchOn = false,
         brightnessLevel = 30,
         maximumBrightnessLevel = 45,
-        isQuickSettingsTileAdded = false,
-        isAssistantRoleAvailable = true,
-        isAssistantRoleHeld = false,
-        isPowerButtonCardDismissed = false,
+        isSettingsCardDismissed = false,
     )
 
     private fun showScreen(
         uiState: FlashlightUiState,
         onTorchToggled: (isOn: Boolean) -> Unit = {},
-        onPowerButtonSetupClicked: () -> Unit = {},
-        onPowerButtonCardDismissed: () -> Unit = {},
+        onSettingsCardDismissed: () -> Unit = {},
         onSettingsClicked: () -> Unit = {},
         showsSettingsButton: Boolean = true,
     ) {
@@ -54,9 +50,7 @@ class FlashlightScreenTest {
                     showsSettingsButton = showsSettingsButton,
                     onTorchToggled = onTorchToggled,
                     onBrightnessChanged = {},
-                    onAddTileClicked = {},
-                    onPowerButtonSetupClicked = onPowerButtonSetupClicked,
-                    onPowerButtonCardDismissed = onPowerButtonCardDismissed,
+                    onSettingsCardDismissed = onSettingsCardDismissed,
                     onSettingsClicked = onSettingsClicked,
                 )
             }
@@ -64,13 +58,23 @@ class FlashlightScreenTest {
     }
 
     @Test
-    fun tappingTheSwitchRowTurnsTheTorchOn() {
+    fun tappingTheSwitchTurnsTheTorchOn() {
         val toggleRequests = mutableListOf<Boolean>()
         showScreen(torchOffState, onTorchToggled = { toggleRequests += it })
 
-        composeTestRule.onNode(isToggleable()).assertIsOff().performClick()
+        composeTestRule.onNodeWithContentDescription(torchSwitchLabel).assertIsOff().performClick()
 
         assertEquals(listOf(true), toggleRequests)
+    }
+
+    @Test
+    fun tappingTheSwitchTurnsTheTorchOff() {
+        val toggleRequests = mutableListOf<Boolean>()
+        showScreen(torchOffState.copy(isTorchOn = true), onTorchToggled = { toggleRequests += it })
+
+        composeTestRule.onNodeWithContentDescription(torchSwitchLabel).assertIsOn().performClick()
+
+        assertEquals(listOf(false), toggleRequests)
     }
 
     @Test
@@ -91,59 +95,45 @@ class FlashlightScreenTest {
     fun controlsAreDisabledWhenTheTorchIsUnavailable() {
         showScreen(torchOffState.copy(isTorchAvailable = false))
 
-        composeTestRule.onNode(isToggleable()).assertIsNotEnabled()
+        composeTestRule.onNodeWithContentDescription(torchSwitchLabel).assertIsNotEnabled()
         composeTestRule.onNodeWithContentDescription(brightnessLabel).assertIsNotEnabled()
     }
 
     @Test
-    fun addTileCardIsShownWhileTheTileIsNotAdded() {
-        showScreen(torchOffState.copy(isQuickSettingsTileAdded = false))
-
-        composeTestRule.onNodeWithText(addTileCardTitle).assertExists()
-    }
-
-    @Test
-    fun addTileCardIsHiddenOnceTheTileIsAdded() {
-        showScreen(torchOffState.copy(isQuickSettingsTileAdded = true))
-
-        composeTestRule.onNodeWithText(addTileCardTitle).assertDoesNotExist()
-    }
-
-    @Test
-    fun powerButtonCardIsShownWhileTheAppIsNotTheAssistant() {
+    fun settingsCardIsShownUntilDismissed() {
         showScreen(torchOffState)
 
-        composeTestRule.onNodeWithText(powerButtonCardTitle).assertExists()
+        composeTestRule.onNodeWithText(settingsCardTitle).assertExists()
     }
 
     @Test
-    fun powerButtonCardIsHiddenOnceTheAppIsTheAssistant() {
-        showScreen(torchOffState.copy(isAssistantRoleHeld = true))
+    fun settingsCardIsHiddenOnceDismissed() {
+        showScreen(torchOffState.copy(isSettingsCardDismissed = true))
 
-        composeTestRule.onNodeWithText(powerButtonCardTitle).assertDoesNotExist()
+        composeTestRule.onNodeWithText(settingsCardTitle).assertDoesNotExist()
     }
 
     @Test
-    fun powerButtonCardIsHiddenOnceDismissed() {
-        showScreen(torchOffState.copy(isPowerButtonCardDismissed = true))
+    fun settingsCardIsHiddenWhileLocked() {
+        showScreen(torchOffState, showsSettingsButton = false)
 
-        composeTestRule.onNodeWithText(powerButtonCardTitle).assertDoesNotExist()
+        composeTestRule.onNodeWithText(settingsCardTitle).assertDoesNotExist()
     }
 
     @Test
-    fun powerButtonCardButtonsCallBack() {
-        var setupClicks = 0
+    fun settingsCardButtonsCallBack() {
+        var settingsClicks = 0
         var dismissClicks = 0
         showScreen(
             torchOffState,
-            onPowerButtonSetupClicked = { setupClicks++ },
-            onPowerButtonCardDismissed = { dismissClicks++ },
+            onSettingsClicked = { settingsClicks++ },
+            onSettingsCardDismissed = { dismissClicks++ },
         )
 
-        composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_open_settings)).performClick()
-        composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_dismiss)).performClick()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.settings_card_open)).performClick()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.settings_card_dismiss)).performClick()
 
-        assertEquals(1, setupClicks)
+        assertEquals(1, settingsClicks)
         assertEquals(1, dismissClicks)
     }
 
