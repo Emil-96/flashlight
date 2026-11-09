@@ -147,6 +147,12 @@ fun SettingsScreen(
         },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            if (!uiState.isQuickSettingsTileAdded) {
+                AddTileCard(
+                    onClick = onAddTileClicked,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                )
+            }
             SectionHeader(text = stringResource(R.string.settings_section_flashlight))
             if (uiState.supportsBrightnessControl) {
                 ClickableListItem(
@@ -211,10 +217,6 @@ fun SettingsScreen(
                 colors = listItemColors(),
                 modifier = Modifier.clickable(onClick = onPrivacyPolicyClicked),
             )
-
-            if (!uiState.isQuickSettingsTileAdded) {
-                AddTileCard(onClick = onAddTileClicked, modifier = Modifier.padding(16.dp))
-            }
         }
     }
 

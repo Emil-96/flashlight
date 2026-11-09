@@ -5,7 +5,7 @@
     <string name="tile_off">Aus</string>
     <string name="brightness">Helligkeit</string>
     <string name="title">Taschenlampe</string>
-    <string name="msg_title">Kachel zu den Schnelleinstellungen hinzufügen</string>
+    <string name="msg_title">Tippe, um die Schnelleinstellungs-Kachel hinzuzufügen</string>
     <string name="msg_subtitle">Nutze sie statt der eingebauten Taschenlampen-Kachel.</string>
     <string name="torch_unavailable">Taschenlampe nicht verfügbar</string>
     <string name="power_button_title">Licht per Ein/Aus-Taste</string>
@@ -14,7 +14,6 @@
     <string name="settings_card_title">Mehr in den Einstellungen</string>
     <string name="settings_card_text">Ein/Aus-Taste, Schnelleinstellungen und mehr.</string>
     <string name="settings_card_dismiss">Ausblenden</string>
-    <string name="settings_card_open">Einstellungen öffnen</string>
     <string name="settings_section_about">Über die App</string>
     <string name="navigate_back">Zurück</string>
     <string name="privacy">Datenschutzerklärung</string>
