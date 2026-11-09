@@ -146,7 +146,7 @@ fun FlashlightScreen(
                     exit = fadeOut() + shrinkVertically(),
                 ) {
                     SettingsCard(
-                        onOpenSettingsClicked = onSettingsClicked,
+                        onClick = onSettingsClicked,
                         onDismissed = onSettingsCardDismissed,
                         modifier = Modifier.padding(
                             start = horizontalScreenPadding,
@@ -344,14 +344,15 @@ private fun BrightnessSlider(
     )
 }
 
-/** Points to the settings, where the power button, the tile and the other options are set up. */
+/** Opens the settings, where the power button, the tile and the other options are set up. */
 @Composable
 private fun SettingsCard(
-    onOpenSettingsClicked: () -> Unit,
+    onClick: () -> Unit,
     onDismissed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ElevatedCard(
+        onClick = onClick,
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -371,9 +372,6 @@ private fun SettingsCard(
             ) {
                 TextButton(onClick = onDismissed) {
                     Text(text = stringResource(R.string.settings_card_dismiss))
-                }
-                TextButton(onClick = onOpenSettingsClicked) {
-                    Text(text = stringResource(R.string.settings_card_open))
                 }
             }
         }

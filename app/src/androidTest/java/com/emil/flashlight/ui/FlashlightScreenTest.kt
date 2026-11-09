@@ -121,7 +121,7 @@ class FlashlightScreenTest {
     }
 
     @Test
-    fun settingsCardButtonsCallBack() {
+    fun tappingTheSettingsCardOpensTheSettingsAndDismissCallsBack() {
         var settingsClicks = 0
         var dismissClicks = 0
         showScreen(
@@ -130,7 +130,7 @@ class FlashlightScreenTest {
             onSettingsCardDismissed = { dismissClicks++ },
         )
 
-        composeTestRule.onNodeWithText(targetContext.getString(R.string.settings_card_open)).performClick()
+        composeTestRule.onNodeWithText(settingsCardTitle).performClick()
         composeTestRule.onNodeWithText(targetContext.getString(R.string.settings_card_dismiss)).performClick()
 
         assertEquals(1, settingsClicks)
