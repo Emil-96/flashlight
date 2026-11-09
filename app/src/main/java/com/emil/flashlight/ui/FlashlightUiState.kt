@@ -8,17 +8,9 @@ data class FlashlightUiState(
     val brightnessLevel: Int,
     /** 1 when the brightness can't be adjusted. */
     val maximumBrightnessLevel: Int,
-    val isQuickSettingsTileAdded: Boolean,
-    /** False if the device doesn't let users choose a digital assistant. */
-    val isAssistantRoleAvailable: Boolean,
-    /** Whether the app is the digital assistant, so holding the power button toggles the torch. */
-    val isAssistantRoleHeld: Boolean,
-    val isPowerButtonCardDismissed: Boolean,
+    val isSettingsCardDismissed: Boolean,
 ) {
     val supportsBrightnessControl: Boolean get() = maximumBrightnessLevel > 1
-
-    val showsPowerButtonCard: Boolean
-        get() = isAssistantRoleAvailable && !isAssistantRoleHeld && !isPowerButtonCardDismissed
 
     val areControlsEnabled: Boolean get() = isTorchPresent && isTorchAvailable
 }

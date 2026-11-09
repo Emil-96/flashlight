@@ -2,16 +2,23 @@ package com.emil.flashlight.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.emil.flashlight.AssistantRoleStatus
 import com.emil.flashlight.FlashlightSettings
+import com.emil.flashlight.QuickSettingsTileStatus
+import com.emil.flashlight.RoleManagerAssistantRoleStatus
 import com.emil.flashlight.SharedPreferencesFlashlightSettings
+import com.emil.flashlight.SharedPreferencesQuickSettingsTileStatus
 import com.emil.flashlight.StartBrightness
 import com.emil.flashlight.fixedBrightnessLevel
 import com.emil.flashlight.torch.CameraTorch
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 
 data class SettingsUiState(
     val opensControlsWhenUnlocked: Boolean,
@@ -23,17 +30,36 @@ data class SettingsUiState(
     val turnsOffAutomatically: Boolean,
     val turnsOnWhenAppOpens: Boolean,
     val turnsOffWhenAppLeaves: Boolean,
+    val isQuickSettingsTileAdded: Boolean,
+    /** False if the device doesn't let users choose a digital assistant. */
+    val isAssistantRoleAvailable: Boolean,
+    /** Whether the app is the digital assistant, so holding the power button toggles the torch. */
+    val isAssistantRoleHeld: Boolean,
 ) {
     val supportsBrightnessControl: Boolean get() = maximumBrightnessLevel > 1
+
+    val showsPowerButtonSetup: Boolean get() = isAssistantRoleAvailable && !isAssistantRoleHeld
 }
 
 class SettingsViewModel(
     private val settings: FlashlightSettings,
     private val maximumBrightnessLevel: Int,
+    private val tileStatus: QuickSettingsTileStatus,
+    private val assistantRoleStatus: AssistantRoleStatus,
 ) : ViewModel() {
 
-    private val mutableUiState = MutableStateFlow(loadState())
-    val uiState: StateFlow<SettingsUiState> = mutableUiState.asStateFlow()
+    // Declared first, as loadState() reads it
+    private val isAssistantRoleHeld = MutableStateFlow(assistantRoleStatus.isRoleHeld())
+    private val savedSettingsState = MutableStateFlow(loadState())
+
+    /** Listens to the tile status while the settings are open, as the tile can be added meanwhile. */
+    val uiState: StateFlow<SettingsUiState> = combine(
+        savedSettingsState,
+        tileStatus.tileAddedChanges(),
+        isAssistantRoleHeld,
+    ) { state, isTileAdded, isRoleHeld ->
+        state.copy(isQuickSettingsTileAdded = isTileAdded, isAssistantRoleHeld = isRoleHeld)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, savedSettingsState.value)
 
     fun onOpensControlsWhenUnlockedChanged(opensControls: Boolean) =
         update { settings.opensControlsWhenUnlocked = opensControls }
@@ -53,9 +79,19 @@ class SettingsViewModel(
 
     fun onTurnsOffWhenAppLeavesChanged(turnsOff: Boolean) = update { settings.turnsOffWhenAppLeaves = turnsOff }
 
+    /** Called with the result of the system's "add tile" dialog. */
+    fun onQuickSettingsTileAdded() {
+        tileStatus.setTileAdded(true)
+    }
+
+    /** The user may have changed the digital assistant while the screen wasn't shown. */
+    fun onScreenResumed() {
+        isAssistantRoleHeld.value = assistantRoleStatus.isRoleHeld()
+    }
+
     private inline fun update(change: () -> Unit) {
         change()
-        mutableUiState.value = loadState()
+        savedSettingsState.value = loadState()
     }
 
     private fun loadState() = SettingsUiState(
@@ -67,6 +103,9 @@ class SettingsViewModel(
         turnsOffAutomatically = settings.turnsOffAutomatically,
         turnsOnWhenAppOpens = settings.turnsOnWhenAppOpens,
         turnsOffWhenAppLeaves = settings.turnsOffWhenAppLeaves,
+        isQuickSettingsTileAdded = tileStatus.isTileAdded(),
+        isAssistantRoleAvailable = assistantRoleStatus.isRoleAvailable,
+        isAssistantRoleHeld = isAssistantRoleHeld.value,
     )
 
     companion object {
@@ -76,6 +115,8 @@ class SettingsViewModel(
                 SettingsViewModel(
                     settings = SharedPreferencesFlashlightSettings(application),
                     maximumBrightnessLevel = CameraTorch(application).maximumStrengthLevel,
+                    tileStatus = SharedPreferencesQuickSettingsTileStatus(application),
+                    assistantRoleStatus = RoleManagerAssistantRoleStatus(application),
                 )
             }
         }

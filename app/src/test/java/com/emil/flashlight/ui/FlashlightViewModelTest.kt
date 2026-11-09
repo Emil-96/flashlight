@@ -1,10 +1,8 @@
 package com.emil.flashlight.ui
 
-import com.emil.flashlight.FakeAssistantRoleStatus
 import com.emil.flashlight.FakeBrightnessLevelStorage
 import com.emil.flashlight.FakeFlashlightSettings
-import com.emil.flashlight.FakePowerButtonCardStatus
-import com.emil.flashlight.FakeQuickSettingsTileStatus
+import com.emil.flashlight.FakeSettingsCardStatus
 import com.emil.flashlight.StartBrightness
 import com.emil.flashlight.torch.FakeTorch
 import kotlinx.coroutines.Dispatchers
@@ -38,12 +36,10 @@ class FlashlightViewModelTest {
 
     private fun createViewModel(
         torch: FakeTorch = FakeTorch(),
-        tileStatus: FakeQuickSettingsTileStatus = FakeQuickSettingsTileStatus(),
         brightnessLevelStorage: FakeBrightnessLevelStorage = FakeBrightnessLevelStorage(),
-        assistantRoleStatus: FakeAssistantRoleStatus = FakeAssistantRoleStatus(),
-        powerButtonCardStatus: FakePowerButtonCardStatus = FakePowerButtonCardStatus(),
+        settingsCardStatus: FakeSettingsCardStatus = FakeSettingsCardStatus(),
         settings: FakeFlashlightSettings = FakeFlashlightSettings(),
-    ) = FlashlightViewModel(torch, tileStatus, brightnessLevelStorage, assistantRoleStatus, powerButtonCardStatus, settings)
+    ) = FlashlightViewModel(torch, brightnessLevelStorage, settingsCardStatus, settings)
 
     /** The view model only listens to the torch while its state is collected, like on screen. */
     private fun TestScope.collectUiState(viewModel: FlashlightViewModel) {
@@ -169,83 +165,22 @@ class FlashlightViewModelTest {
     }
 
     @Test
-    fun `initial state reflects whether the tile is added`() {
-        val viewModel = createViewModel(tileStatus = FakeQuickSettingsTileStatus(isTileAdded = true))
+    fun `settings card is shown until dismissed`() {
+        val viewModel = createViewModel()
 
-        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+        assertFalse(viewModel.uiState.value.isSettingsCardDismissed)
     }
 
     @Test
-    fun `adding or removing the tile is shown`() = runTest {
-        val tileStatus = FakeQuickSettingsTileStatus(isTileAdded = false)
-        val viewModel = createViewModel(tileStatus = tileStatus)
+    fun `dismissed settings card is hidden and stays hidden after a restart`() = runTest {
+        val settingsCardStatus = FakeSettingsCardStatus()
+        val viewModel = createViewModel(settingsCardStatus = settingsCardStatus)
         collectUiState(viewModel)
 
-        tileStatus.setTileAdded(true)
-        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
+        viewModel.onSettingsCardDismissed()
 
-        tileStatus.setTileAdded(false)
-        assertFalse(viewModel.uiState.value.isQuickSettingsTileAdded)
-    }
-
-    @Test
-    fun `tile added through the system dialog is recorded`() = runTest {
-        val tileStatus = FakeQuickSettingsTileStatus(isTileAdded = false)
-        val viewModel = createViewModel(tileStatus = tileStatus)
-        collectUiState(viewModel)
-
-        viewModel.onQuickSettingsTileAdded()
-
-        assertTrue(tileStatus.isTileAdded())
-        assertTrue(viewModel.uiState.value.isQuickSettingsTileAdded)
-    }
-
-    @Test
-    fun `power button card is shown while the app isn't the assistant`() {
-        val viewModel = createViewModel(assistantRoleStatus = FakeAssistantRoleStatus(isHeld = false))
-
-        assertTrue(viewModel.uiState.value.showsPowerButtonCard)
-    }
-
-    @Test
-    fun `power button card is hidden while the app is the assistant`() {
-        val viewModel = createViewModel(assistantRoleStatus = FakeAssistantRoleStatus(isHeld = true))
-
-        assertFalse(viewModel.uiState.value.showsPowerButtonCard)
-    }
-
-    @Test
-    fun `power button card is hidden when the device has no assistant setting`() {
-        val viewModel = createViewModel(assistantRoleStatus = FakeAssistantRoleStatus(isRoleAvailable = false))
-
-        assertFalse(viewModel.uiState.value.showsPowerButtonCard)
-    }
-
-    @Test
-    fun `assistant changed in the settings is shown when the screen resumes`() = runTest {
-        val assistantRoleStatus = FakeAssistantRoleStatus(isHeld = false)
-        val viewModel = createViewModel(assistantRoleStatus = assistantRoleStatus)
-        collectUiState(viewModel)
-
-        assistantRoleStatus.isHeld = true
-        viewModel.onScreenResumed()
-        assertFalse(viewModel.uiState.value.showsPowerButtonCard)
-
-        assistantRoleStatus.isHeld = false
-        viewModel.onScreenResumed()
-        assertTrue(viewModel.uiState.value.showsPowerButtonCard)
-    }
-
-    @Test
-    fun `dismissed power button card is hidden and stays hidden after a restart`() = runTest {
-        val powerButtonCardStatus = FakePowerButtonCardStatus()
-        val viewModel = createViewModel(powerButtonCardStatus = powerButtonCardStatus)
-        collectUiState(viewModel)
-
-        viewModel.onPowerButtonCardDismissed()
-
-        assertFalse(viewModel.uiState.value.showsPowerButtonCard)
-        assertFalse(createViewModel(powerButtonCardStatus = powerButtonCardStatus).uiState.value.showsPowerButtonCard)
+        assertTrue(viewModel.uiState.value.isSettingsCardDismissed)
+        assertTrue(createViewModel(settingsCardStatus = settingsCardStatus).uiState.value.isSettingsCardDismissed)
     }
 
     @Test

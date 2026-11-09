@@ -1,7 +1,14 @@
 package com.emil.flashlight.ui.settings
 
+import android.app.StatusBarManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,9 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -32,12 +39,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,10 +53,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.emil.flashlight.R
 import com.emil.flashlight.StartBrightness
+import com.emil.flashlight.requestAddingQuickSettingsTile
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -61,7 +70,13 @@ fun SettingsRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val privacyPolicyUrl = stringResource(R.string.url_privacy)
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onScreenResumed()
+        onPauseOrDispose {}
+    }
 
     SettingsScreen(
         uiState = uiState,
@@ -73,6 +88,16 @@ fun SettingsRoute(
         onTurnsOffWhenAppLeavesChanged = viewModel::onTurnsOffWhenAppLeavesChanged,
         onOpensControlsWhenUnlockedChanged = viewModel::onOpensControlsWhenUnlockedChanged,
         onOpensControlsWhenLockedChanged = viewModel::onOpensControlsWhenLockedChanged,
+        onPowerButtonSetupClicked = { openDigitalAssistantSettings(context) },
+        onAddTileClicked = {
+            requestAddingQuickSettingsTile(context) { resultCode ->
+                if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                    resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                ) {
+                    viewModel.onQuickSettingsTileAdded()
+                }
+            }
+        },
         onPrivacyPolicyClicked = {
             try {
                 uriHandler.openUri(privacyPolicyUrl)
@@ -95,6 +120,8 @@ fun SettingsScreen(
     onTurnsOffWhenAppLeavesChanged: (Boolean) -> Unit,
     onOpensControlsWhenUnlockedChanged: (Boolean) -> Unit,
     onOpensControlsWhenLockedChanged: (Boolean) -> Unit,
+    onPowerButtonSetupClicked: () -> Unit,
+    onAddTileClicked: () -> Unit,
     onPrivacyPolicyClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -118,62 +145,73 @@ fun SettingsScreen(
             )
         },
     ) { innerPadding ->
-        // The privacy policy stays at the bottom, below the scrolling settings
-        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                SectionHeader(text = stringResource(R.string.settings_section_flashlight))
-                if (uiState.supportsBrightnessControl) {
-                    ClickableListItem(
-                        headline = stringResource(R.string.settings_start_brightness),
-                        supportingText = startBrightnessLabel(uiState.startBrightness),
-                        onClick = { openDialog = SettingsDialog.START_BRIGHTNESS },
+        Column(modifier = Modifier.padding(innerPadding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            SectionHeader(text = stringResource(R.string.settings_section_flashlight))
+            if (uiState.supportsBrightnessControl) {
+                ClickableListItem(
+                    headline = stringResource(R.string.settings_start_brightness),
+                    supportingText = startBrightnessLabel(uiState.startBrightness),
+                    onClick = { openDialog = SettingsDialog.START_BRIGHTNESS },
+                )
+                if (uiState.startBrightness == StartBrightness.FIXED) {
+                    FixedBrightnessItem(
+                        brightnessLevel = uiState.fixedBrightnessLevel,
+                        maximumBrightnessLevel = uiState.maximumBrightnessLevel,
+                        onBrightnessLevelChanged = onFixedBrightnessLevelChanged,
                     )
-                    if (uiState.startBrightness == StartBrightness.FIXED) {
-                        FixedBrightnessItem(
-                            brightnessLevel = uiState.fixedBrightnessLevel,
-                            maximumBrightnessLevel = uiState.maximumBrightnessLevel,
-                            onBrightnessLevelChanged = onFixedBrightnessLevelChanged,
-                        )
-                    }
                 }
-                SwitchListItem(
-                    headline = stringResource(R.string.settings_auto_off),
-                    supportingText = stringResource(R.string.settings_auto_off_summary),
-                    checked = uiState.turnsOffAutomatically,
-                    onCheckedChange = onTurnsOffAutomaticallyChanged,
-                )
+            }
+            SwitchListItem(
+                headline = stringResource(R.string.settings_auto_off),
+                supportingText = stringResource(R.string.settings_auto_off_summary),
+                checked = uiState.turnsOffAutomatically,
+                onCheckedChange = onTurnsOffAutomaticallyChanged,
+            )
 
-                SectionHeader(text = stringResource(R.string.settings_section_app))
-                SwitchListItem(
-                    headline = stringResource(R.string.settings_turn_on_when_opened),
-                    checked = uiState.turnsOnWhenAppOpens,
-                    onCheckedChange = onTurnsOnWhenAppOpensChanged,
-                )
-                SwitchListItem(
-                    headline = stringResource(R.string.settings_turn_off_when_left),
-                    supportingText = stringResource(R.string.settings_turn_off_when_left_summary),
-                    checked = uiState.turnsOffWhenAppLeaves,
-                    onCheckedChange = onTurnsOffWhenAppLeavesChanged,
-                )
+            SectionHeader(text = stringResource(R.string.settings_section_app))
+            SwitchListItem(
+                headline = stringResource(R.string.settings_turn_on_when_opened),
+                checked = uiState.turnsOnWhenAppOpens,
+                onCheckedChange = onTurnsOnWhenAppOpensChanged,
+            )
+            SwitchListItem(
+                headline = stringResource(R.string.settings_turn_off_when_left),
+                supportingText = stringResource(R.string.settings_turn_off_when_left_summary),
+                checked = uiState.turnsOffWhenAppLeaves,
+                onCheckedChange = onTurnsOffWhenAppLeavesChanged,
+            )
 
-                SectionHeader(text = stringResource(R.string.settings_section_assistant))
-                SwitchListItem(
-                    headline = stringResource(R.string.settings_open_when_unlocked),
-                    supportingText = stringResource(R.string.settings_open_when_unlocked_summary),
-                    checked = uiState.opensControlsWhenUnlocked,
-                    onCheckedChange = onOpensControlsWhenUnlockedChanged,
-                )
-                SwitchListItem(
-                    headline = stringResource(R.string.settings_open_when_locked),
-                    supportingText = stringResource(R.string.settings_open_when_locked_summary),
-                    checked = uiState.opensControlsWhenLocked,
-                    onCheckedChange = onOpensControlsWhenLockedChanged,
+            SectionHeader(text = stringResource(R.string.settings_section_assistant))
+            if (uiState.showsPowerButtonSetup) {
+                ClickableListItem(
+                    headline = stringResource(R.string.power_button_title),
+                    supportingText = stringResource(R.string.power_button_text),
+                    onClick = onPowerButtonSetupClicked,
                 )
             }
-            PrivacyPolicyButton(
-                onClick = onPrivacyPolicyClicked,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(12.dp),
+            SwitchListItem(
+                headline = stringResource(R.string.settings_open_when_unlocked),
+                supportingText = stringResource(R.string.settings_open_when_unlocked_summary),
+                checked = uiState.opensControlsWhenUnlocked,
+                onCheckedChange = onOpensControlsWhenUnlockedChanged,
             )
+            SwitchListItem(
+                headline = stringResource(R.string.settings_open_when_locked),
+                supportingText = stringResource(R.string.settings_open_when_locked_summary),
+                checked = uiState.opensControlsWhenLocked,
+                onCheckedChange = onOpensControlsWhenLockedChanged,
+            )
+
+            SectionHeader(text = stringResource(R.string.settings_section_about))
+            ListItem(
+                headlineContent = { Text(text = stringResource(R.string.privacy)) },
+                colors = listItemColors(),
+                modifier = Modifier.clickable(onClick = onPrivacyPolicyClicked),
+            )
+
+            if (!uiState.isQuickSettingsTileAdded) {
+                AddTileCard(onClick = onAddTileClicked, modifier = Modifier.padding(16.dp))
+            }
         }
     }
 
@@ -217,7 +255,7 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Opens a dialog to choose the value shown as [supportingText]. */
+/** Opens a dialog or screen, e.g. to choose the value shown as [supportingText]. */
 @Composable
 private fun ClickableListItem(
     headline: String,
@@ -251,7 +289,10 @@ private fun SwitchListItem(
     )
 }
 
-/** Snaps to the torch's hardware levels, from 1, as 0 would mean off. */
+/**
+ * Chooses one of the torch's hardware levels, from 1, as 0 would mean off. Moves smoothly while
+ * dragging and settles on the chosen level on release.
+ */
 @Composable
 private fun FixedBrightnessItem(
     brightnessLevel: Int,
@@ -259,20 +300,23 @@ private fun FixedBrightnessItem(
     onBrightnessLevelChanged: (brightnessLevel: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val percentage = NumberFormat.getPercentInstance().format(brightnessLevel.toDouble() / maximumBrightnessLevel)
+    var draggedValue by remember { mutableStateOf<Float?>(null) }
+    val shownBrightnessLevel = draggedValue?.roundToInt() ?: brightnessLevel
+    val percentage = NumberFormat.getPercentInstance().format(shownBrightnessLevel.toDouble() / maximumBrightnessLevel)
     val label = stringResource(R.string.settings_fixed_brightness)
 
     ListItem(
         headlineContent = { Text(text = label) },
         supportingContent = {
             Slider(
-                value = brightnessLevel.toFloat(),
+                value = draggedValue ?: brightnessLevel.toFloat(),
                 onValueChange = { value ->
                     val newBrightnessLevel = value.roundToInt()
-                    if (newBrightnessLevel != brightnessLevel) onBrightnessLevelChanged(newBrightnessLevel)
+                    if (newBrightnessLevel != shownBrightnessLevel) onBrightnessLevelChanged(newBrightnessLevel)
+                    draggedValue = value
                 },
+                onValueChangeFinished = { draggedValue = null },
                 valueRange = 1f..maximumBrightnessLevel.toFloat(),
-                steps = (maximumBrightnessLevel - 2).coerceAtLeast(0),
                 modifier = Modifier.semantics {
                     contentDescription = label
                     stateDescription = percentage
@@ -326,14 +370,38 @@ private fun <T> SingleChoiceDialog(
 }
 
 @Composable
-private fun PrivacyPolicyButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalButton(
+private fun AddTileCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ElevatedCard(
         onClick = onClick,
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        modifier = modifier.alpha(0.5f),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Text(text = stringResource(R.string.privacy))
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.msg_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.msg_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+/**
+ * Apps can't ask to become the digital assistant themselves, so this opens the setting. The
+ * power button gesture setting has no public intent; the item explains where to find it.
+ */
+private fun openDigitalAssistantSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+    } catch (exception: ActivityNotFoundException) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        } catch (exception: ActivityNotFoundException) {
+            // No settings screen to open; nothing sensible to do
+        }
     }
 }

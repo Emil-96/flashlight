@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.emil.flashlight.R
@@ -38,6 +39,9 @@ class SettingsScreenTest {
         turnsOffAutomatically = false,
         turnsOnWhenAppOpens = false,
         turnsOffWhenAppLeaves = false,
+        isQuickSettingsTileAdded = false,
+        isAssistantRoleAvailable = true,
+        isAssistantRoleHeld = false,
     )
 
     private fun showScreen(
@@ -45,6 +49,8 @@ class SettingsScreenTest {
         onOpensControlsWhenUnlockedChanged: (Boolean) -> Unit = {},
         onOpensControlsWhenLockedChanged: (Boolean) -> Unit = {},
         onTurnsOffAutomaticallyChanged: (Boolean) -> Unit = {},
+        onPowerButtonSetupClicked: () -> Unit = {},
+        onAddTileClicked: () -> Unit = {},
         onPrivacyPolicyClicked: () -> Unit = {},
     ) {
         composeTestRule.setContent {
@@ -59,6 +65,8 @@ class SettingsScreenTest {
                     onTurnsOffWhenAppLeavesChanged = {},
                     onOpensControlsWhenUnlockedChanged = onOpensControlsWhenUnlockedChanged,
                     onOpensControlsWhenLockedChanged = onOpensControlsWhenLockedChanged,
+                    onPowerButtonSetupClicked = onPowerButtonSetupClicked,
+                    onAddTileClicked = onAddTileClicked,
                     onPrivacyPolicyClicked = onPrivacyPolicyClicked,
                 )
             }
@@ -98,7 +106,7 @@ class SettingsScreenTest {
             onPrivacyPolicyClicked = { privacyClicks++ },
         )
 
-        composeTestRule.onNodeWithText(targetContext.getString(R.string.privacy)).performClick()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.privacy)).performScrollTo().performClick()
 
         assertEquals(1, privacyClicks)
     }
@@ -124,7 +132,7 @@ class SettingsScreenTest {
                     onFixedBrightnessLevelChanged = {}, onTurnsOffAutomaticallyChanged = {},
                     onTurnsOnWhenAppOpensChanged = {}, onTurnsOffWhenAppLeavesChanged = {},
                     onOpensControlsWhenUnlockedChanged = {}, onOpensControlsWhenLockedChanged = {},
-                    onPrivacyPolicyClicked = {},
+                    onPowerButtonSetupClicked = {}, onAddTileClicked = {}, onPrivacyPolicyClicked = {},
                 )
             }
         }
@@ -132,5 +140,39 @@ class SettingsScreenTest {
 
         state = defaultState.copy(startBrightness = StartBrightness.FIXED)
         composeTestRule.onNodeWithContentDescription(sliderLabel).assertExists()
+    }
+
+    @Test
+    fun addTileCardIsShownWhileTheTileIsNotAddedAndCallsBack() {
+        var addTileClicks = 0
+        showScreen(defaultState, onAddTileClicked = { addTileClicks++ })
+
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.msg_title)).performScrollTo().performClick()
+
+        assertEquals(1, addTileClicks)
+    }
+
+    @Test
+    fun addTileCardIsHiddenOnceTheTileIsAdded() {
+        showScreen(defaultState.copy(isQuickSettingsTileAdded = true))
+
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.msg_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun powerButtonSetupIsShownWhileTheAppIsNotTheAssistantAndCallsBack() {
+        var setupClicks = 0
+        showScreen(defaultState, onPowerButtonSetupClicked = { setupClicks++ })
+
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_title)).performScrollTo().performClick()
+
+        assertEquals(1, setupClicks)
+    }
+
+    @Test
+    fun powerButtonSetupIsHiddenOnceTheAppIsTheAssistant() {
+        showScreen(defaultState.copy(isAssistantRoleHeld = true))
+
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_title)).assertDoesNotExist()
     }
 }
