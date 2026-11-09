@@ -49,7 +49,7 @@ class FlashlightScreenTest {
                     uiState = uiState,
                     showsSettingsButton = showsSettingsButton,
                     onTorchToggled = onTorchToggled,
-                    onBrightnessChanged = {},
+                    onBrightnessChanged = { _, _ -> },
                     onSettingsCardDismissed = onSettingsCardDismissed,
                     onSettingsClicked = onSettingsClicked,
                 )

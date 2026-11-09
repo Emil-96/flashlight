@@ -3,6 +3,7 @@ package com.emil.flashlight.ui.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -41,7 +42,7 @@ class SettingsScreenTest {
         turnsOffWhenAppLeaves = false,
         isQuickSettingsTileAdded = false,
         isAssistantRoleAvailable = true,
-        isAssistantRoleHeld = false,
+        isAssistantRoleHeld = true,
     )
 
     private fun showScreen(
@@ -162,7 +163,7 @@ class SettingsScreenTest {
     @Test
     fun powerButtonSetupIsShownWhileTheAppIsNotTheAssistantAndCallsBack() {
         var setupClicks = 0
-        showScreen(defaultState, onPowerButtonSetupClicked = { setupClicks++ })
+        showScreen(defaultState.copy(isAssistantRoleHeld = false), onPowerButtonSetupClicked = { setupClicks++ })
 
         composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_title)).performScrollTo().performClick()
 
@@ -171,8 +172,16 @@ class SettingsScreenTest {
 
     @Test
     fun powerButtonSetupIsHiddenOnceTheAppIsTheAssistant() {
-        showScreen(defaultState.copy(isAssistantRoleHeld = true))
+        showScreen(defaultState)
 
         composeTestRule.onNodeWithText(targetContext.getString(R.string.power_button_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun assistantOptionsAreDisabledWhileTheAppIsNotTheAssistant() {
+        showScreen(defaultState.copy(isAssistantRoleHeld = false))
+
+        composeTestRule.onNodeWithText(unlockedLabel).performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText(lockedLabel).performScrollTo().assertIsNotEnabled()
     }
 }

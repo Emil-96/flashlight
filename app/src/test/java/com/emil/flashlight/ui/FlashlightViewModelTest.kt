@@ -104,6 +104,36 @@ class FlashlightViewModelTest {
     }
 
     @Test
+    fun `sliding to off keeps the level the slide started at as the last used one`() = runTest {
+        val torch = FakeTorch()
+        val brightnessLevelStorage = FakeBrightnessLevelStorage()
+        val viewModel = createViewModel(torch = torch, brightnessLevelStorage = brightnessLevelStorage)
+        collectUiState(viewModel)
+        viewModel.onBrightnessChanged(30)
+
+        viewModel.onBrightnessChanged(2, levelBeforeSliding = 30)
+        viewModel.onBrightnessChanged(1, levelBeforeSliding = 30)
+        viewModel.onBrightnessChanged(0, levelBeforeSliding = 30)
+
+        assertFalse(viewModel.uiState.value.isTorchOn)
+        assertEquals(30, viewModel.uiState.value.brightnessLevel)
+        assertEquals(30, brightnessLevelStorage.savedBrightnessLevel)
+    }
+
+    @Test
+    fun `the kept level only applies to the slide that turned the torch off`() = runTest {
+        val torch = FakeTorch()
+        val viewModel = createViewModel(torch = torch)
+        collectUiState(viewModel)
+        viewModel.onBrightnessChanged(0, levelBeforeSliding = 30)
+
+        viewModel.onBrightnessChanged(12)
+        torch.reportTorchModeChanged(isOn = false)
+
+        assertEquals(12, viewModel.uiState.value.brightnessLevel)
+    }
+
+    @Test
     fun `other brightness levels turn the torch on at that level`() = runTest {
         val torch = FakeTorch()
         val viewModel = createViewModel(torch = torch)

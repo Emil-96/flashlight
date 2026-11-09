@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -194,12 +195,14 @@ fun SettingsScreen(
                 supportingText = stringResource(R.string.settings_open_when_unlocked_summary),
                 checked = uiState.opensControlsWhenUnlocked,
                 onCheckedChange = onOpensControlsWhenUnlockedChanged,
+                enabled = uiState.isAssistantRoleHeld,
             )
             SwitchListItem(
                 headline = stringResource(R.string.settings_open_when_locked),
                 supportingText = stringResource(R.string.settings_open_when_locked_summary),
                 checked = uiState.opensControlsWhenLocked,
                 onCheckedChange = onOpensControlsWhenLockedChanged,
+                enabled = uiState.isAssistantRoleHeld,
             )
 
             SectionHeader(text = stringResource(R.string.settings_section_about))
@@ -279,13 +282,21 @@ private fun SwitchListItem(
     onCheckedChange: (checked: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
+    enabled: Boolean = true,
 ) {
+    // Material's disabled content opacity; the switch dims itself
+    val textModifier = Modifier.alpha(if (enabled) 1f else 0.38f)
     ListItem(
-        headlineContent = { Text(text = headline) },
-        supportingContent = supportingText?.let { { Text(text = it) } },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        headlineContent = { Text(text = headline, modifier = textModifier) },
+        supportingContent = supportingText?.let { { Text(text = it, modifier = textModifier) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         colors = listItemColors(),
-        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        modifier = modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
     )
 }
 

@@ -1,6 +1,7 @@
 package com.emil.flashlight.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
@@ -37,13 +38,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalSlider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -91,15 +96,20 @@ fun FlashlightScreen(
     uiState: FlashlightUiState,
     showsSettingsButton: Boolean,
     onTorchToggled: (isOn: Boolean) -> Unit,
-    onBrightnessChanged: (brightnessLevel: Int) -> Unit,
+    onBrightnessChanged: (brightnessLevel: Int, levelBeforeSliding: Int?) -> Unit,
     onSettingsCardDismissed: () -> Unit,
     onSettingsClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var titleBarHeight by remember { mutableIntStateOf(0) }
+
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { titleBarHeight = it.height }
+                    .padding(vertical = 32.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 AppTitle()
@@ -119,22 +129,33 @@ fun FlashlightScreen(
                 modifier = Modifier.weight(1f).padding(horizontal = horizontalScreenPadding),
             )
 
-            // The settings can't be opened while locked, so the card would point nowhere
-            AnimatedVisibility(
-                visible = showsSettingsButton && !uiState.isSettingsCardDismissed,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+            // Without the card, balances the title bar, and the status bar against the navigation
+            // bar, so the controls are centred on the screen
+            val density = LocalDensity.current
+            val systemBarsDifference = WindowInsets.safeDrawing.getTop(density) - WindowInsets.safeDrawing.getBottom(density)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = with(density) { (titleBarHeight + systemBarsDifference).coerceAtLeast(0).toDp() }),
+                verticalArrangement = Arrangement.Bottom,
             ) {
-                SettingsCard(
-                    onOpenSettingsClicked = onSettingsClicked,
-                    onDismissed = onSettingsCardDismissed,
-                    modifier = Modifier.padding(
-                        start = horizontalScreenPadding,
-                        top = 16.dp,
-                        end = horizontalScreenPadding,
-                        bottom = horizontalScreenPadding,
-                    ),
-                )
+                // The settings can't be opened while locked, so the card would point nowhere
+                AnimatedVisibility(
+                    visible = showsSettingsButton && !uiState.isSettingsCardDismissed,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    SettingsCard(
+                        onOpenSettingsClicked = onSettingsClicked,
+                        onDismissed = onSettingsCardDismissed,
+                        modifier = Modifier.padding(
+                            start = horizontalScreenPadding,
+                            top = 16.dp,
+                            end = horizontalScreenPadding,
+                            bottom = horizontalScreenPadding,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -163,7 +184,7 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun TorchControls(
     uiState: FlashlightUiState,
     onTorchToggled: (isOn: Boolean) -> Unit,
-    onBrightnessChanged: (brightnessLevel: Int) -> Unit,
+    onBrightnessChanged: (brightnessLevel: Int, levelBeforeSliding: Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -175,6 +196,7 @@ private fun TorchControls(
             BrightnessSlider(
                 brightnessLevel = uiState.brightnessLevel,
                 maximumBrightnessLevel = uiState.maximumBrightnessLevel,
+                isTorchOn = uiState.isTorchOn,
                 isEnabled = uiState.areControlsEnabled,
                 onBrightnessChanged = onBrightnessChanged,
                 modifier = Modifier
@@ -245,26 +267,34 @@ private fun Modifier.rotatedUpright(scale: Float): Modifier = layout { measurabl
 /**
  * Wide vertical slider, brightest at the top; level 0 turns the torch off. While dragging, the
  * slider follows the finger smoothly and only sends whole-level changes to the torch. On release,
- * it settles on the torch's level.
+ * it glides to the torch's level, e.g. back up to the level to turn on at after sliding to off.
  */
 @Composable
 private fun BrightnessSlider(
     brightnessLevel: Int,
     maximumBrightnessLevel: Int,
+    isTorchOn: Boolean,
     isEnabled: Boolean,
-    onBrightnessChanged: (brightnessLevel: Int) -> Unit,
+    onBrightnessChanged: (brightnessLevel: Int, levelBeforeSliding: Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var draggedValue by remember { mutableStateOf<Float?>(null) }
+    // Level the torch was lit at when the drag started; null if it was off and hasn't been lit yet
+    var litLevelBeforeSliding by remember { mutableStateOf<Int?>(null) }
     val shownBrightnessLevel = draggedValue?.roundToInt() ?: brightnessLevel
     val brightnessLabel = stringResource(R.string.brightness)
 
     val sliderState = remember(maximumBrightnessLevel) {
         SliderState(value = brightnessLevel.toFloat(), trackRange = 0f..maximumBrightnessLevel.toFloat())
     }
-    // Follows changes from elsewhere (the tile, the torch itself) and settles on the level on release
-    if (draggedValue == null && sliderState.value != brightnessLevel.toFloat()) {
-        sliderState.value = brightnessLevel.toFloat()
+    // Follows changes from elsewhere (the tile, the torch itself) and glides to the level on release
+    val isDragging = draggedValue != null
+    LaunchedEffect(brightnessLevel, isDragging) {
+        if (!isDragging) {
+            animate(initialValue = sliderState.value, targetValue = brightnessLevel.toFloat()) { value, _ ->
+                sliderState.value = value
+            }
+        }
     }
 
     val colors = SliderDefaults.colors()
@@ -272,8 +302,13 @@ private fun BrightnessSlider(
     VerticalSlider(
         state = sliderState,
         onValueChange = { value ->
+            if (draggedValue == null) litLevelBeforeSliding = brightnessLevel.takeIf { isTorchOn }
             val newBrightnessLevel = value.roundToInt()
-            if (newBrightnessLevel != shownBrightnessLevel) onBrightnessChanged(newBrightnessLevel)
+            if (newBrightnessLevel != shownBrightnessLevel) {
+                // Lighting it mid-drag makes the start level the one to return to as well
+                if (newBrightnessLevel > 0 && litLevelBeforeSliding == null) litLevelBeforeSliding = brightnessLevel
+                onBrightnessChanged(newBrightnessLevel, litLevelBeforeSliding)
+            }
             draggedValue = value
             sliderState.value = value
         },
