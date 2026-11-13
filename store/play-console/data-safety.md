@@ -1,6 +1,6 @@
 # Data safety answers: Torch 1.2 (versionCode 3)
 
-Based on `play-console/inventory.md`. Must match `PRIVACY_POLICY.md` / `PRIVACY_POLICY.de.md`.
+Based on `store/play-console/inventory.md`. Must match `store/legal/privacy.md` / `store/legal/privacy.de.md`.
 
 ## Data collection and security
 
@@ -24,7 +24,7 @@ They don't apply: with no data leaving the device, there's nothing to encrypt in
 
 ## Other Console fields
 
-- Privacy policy URL: `https://carls.dev/[path]` (publish `PRIVACY_POLICY.md` there; must match `url_privacy` in `strings.xml`).
+- Privacy policy URL: `https://carls.dev/[path]` (publish `store/legal/privacy.md` there; must match `url_privacy` in `strings.xml`).
 - Ads: **No ads.**
 - App access: **All functionality is available without special access** (no login).
 - Target audience: your choice. Picking "all ages" brings in the Families policy; 13+ or 18+ is simpler for a utility.

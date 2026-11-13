@@ -34,4 +34,4 @@ Beim Verlassen der App ausschalten, „Ein/Aus-Taste gedrückt halten“.
 
 Character counts: titles 26/28 (limit 30), short 71/72 (80), full 2217/2608 (4000), changelog 335/388 (500).
 Metadata policy: no other apps or trademarks, no rankings, no prices, no testimonials, no emoji, no keyword lists.
-Placeholders: `[Full name]`, `[Postal address]` (PRIVACY_POLICY.md), `[Vollständiger Name]`, `[Postanschrift]` (PRIVACY_POLICY.de.md).
+Placeholders: `[Full name]`, `[Postal address]` (store/legal/privacy.md), `[Vollständiger Name]`, `[Postanschrift]` (store/legal/privacy.de.md).

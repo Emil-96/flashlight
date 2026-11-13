@@ -1,6 +1,6 @@
 # Torch: inventory for the Play listing (2026-11-13, versionCode 3 / 1.2)
 
-Source of truth for every claim in `metadata/`, `PRIVACY_POLICY*.md` and `play-console/`.
+Source of truth for every claim in `store/listing/<locale>/`, `store/legal/privacy*.md` and `store/play-console/`.
 
 ## App
 - Name "Torch" (`res/values*/strings.xml` app_name), package `com.emil.flashlight` (`app/build.gradle:12`).

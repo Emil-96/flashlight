@@ -28,7 +28,7 @@ levels.
 
 ## Privacy
 
-The app accesses and stores no user information. See the [privacy policy](PRIVACY_POLICY.md) ([Deutsch](PRIVACY_POLICY.de.md)).
+The app accesses and stores no user information. See the [privacy policy](store/legal/privacy.md) ([Deutsch](store/legal/privacy.de.md)).
 
 ## Known issues
 
