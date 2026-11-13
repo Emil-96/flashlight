@@ -1,0 +1,41 @@
+Torch lets you dim your phone's flashlight: slide to exactly the light you need, from a soft glow to full power. Hold the power button and it's on, even on the lock screen.
+Free and open source, with no ads, no account and no internet access.
+
+BRIGHTNESS
+• A large slider sets the brightness in the steps your phone's flash supports
+• Tap to turn the light on or off
+• Brightness when turned on: last used, full brightness or a fixed level
+• Your brightness is remembered, also after a restart
+
+QUICK SETTINGS TILE
+• Turn the light on and off from the quick settings panel
+• The tile shows the current brightness
+• Use it instead of the built-in flashlight tile; the app offers to add it for you
+
+POWER BUTTON
+• Make Torch your digital assistant and set "Press & hold power button" to it
+• Holding the power button turns the light on, holding it again turns it off
+• Works on the lock screen, with a short vibration as confirmation
+• Optionally show the controls after turning on, when unlocked or on the lock screen
+• This replaces your current digital assistant, so it's entirely optional. The app explains how to set it up
+
+MORE SETTINGS
+• Turn off automatically: a few minutes after the app is closed, so the light doesn't drain your battery in a bag
+• Turn on when opening the app
+• Turn off when leaving the app (not when the screen turns off, so it stays on in your pocket)
+• The controls open on the lock screen without unlocking
+• Material You colors, light and dark theme
+
+PRIVACY AND PERMISSIONS
+Torch has no internet access and collects no data. Your settings stay on your phone.
+• Vibration: only for haptic feedback when you control the flashlight.
+• Digital assistant (optional, set by you in Android's settings): Torch uses this role only to switch the light when you hold the power button. It doesn't listen to your voice or read your screen.
+
+OPEN SOURCE
+The source code is available on GitHub: https://github.com/Emil-96/flashlight
+
+REQUIREMENTS
+Android 13 or later. Dimming needs a phone whose flash supports several brightness levels; on other phones Torch works as a simple on/off flashlight.
+
+FEEDBACK
+Torch is made by a single developer. Questions, ideas or problems? Write to torch@carls.dev.

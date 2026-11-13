@@ -1,0 +1,7 @@
+Torch wurde komplett neu gebaut:
+• Helligkeit mit einem großen Regler einstellen
+• Schnelleinstellungs-Kachel, die die Helligkeit anzeigt
+• Ein/Aus-Taste gedrückt halten, um das Licht einzuschalten, auch auf dem Sperrbildschirm
+• Neue Einstellungen: Helligkeit beim Einschalten, automatisch ausschalten und mehr
+• Die Helligkeit bleibt nach einem Neustart erhalten
+• Neues Design und Icon

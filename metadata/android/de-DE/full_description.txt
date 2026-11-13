@@ -1,0 +1,41 @@
+Mit Torch dimmst du die Taschenlampe deines Handys: Stell mit dem Regler genau das Licht ein, das du brauchst, von sanftem Schein bis volle Leistung. Ein/Aus-Taste gedrückt halten, und das Licht ist an, auch auf dem Sperrbildschirm.
+Kostenlos und Open Source, ohne Werbung, ohne Konto und ohne Internetzugriff.
+
+HELLIGKEIT
+• Ein großer Regler stellt die Helligkeit in den Stufen ein, die der Blitz deines Handys unterstützt
+• Tippen schaltet das Licht ein oder aus
+• Helligkeit beim Einschalten: zuletzt verwendet, volle Helligkeit oder eine feste Stufe
+• Deine Helligkeit bleibt gespeichert, auch nach einem Neustart
+
+SCHNELLEINSTELLUNGS-KACHEL
+• Schalte das Licht direkt in den Schnelleinstellungen ein und aus
+• Die Kachel zeigt die aktuelle Helligkeit
+• Nutze sie statt der eingebauten Taschenlampen-Kachel; die App bietet an, sie für dich hinzuzufügen
+
+EIN/AUS-TASTE
+• Mach Torch zum digitalen Assistenten und stelle „Ein/Aus-Taste gedrückt halten“ darauf ein
+• Gedrückt halten schaltet das Licht ein, nochmal gedrückt halten wieder aus
+• Funktioniert auf dem Sperrbildschirm, mit kurzer Vibration als Bestätigung
+• Auf Wunsch zeigt die App danach die Regler an, entsperrt oder auf dem Sperrbildschirm
+• Das ersetzt deinen bisherigen digitalen Assistenten und ist deshalb ganz optional. Die App erklärt, wie es geht
+
+WEITERE EINSTELLUNGEN
+• Automatisch ausschalten: ein paar Minuten nachdem die App geschlossen wurde, damit das Licht in der Tasche nicht den Akku leert
+• Beim Öffnen der App einschalten
+• Beim Verlassen der App ausschalten (nicht, wenn der Bildschirm ausgeht, damit es in der Hosentasche an bleibt)
+• Die Regler öffnen sich auf dem Sperrbildschirm, ohne zu entsperren
+• Material-You-Farben, helles und dunkles Design
+
+DATENSCHUTZ UND BERECHTIGUNGEN
+Torch hat keinen Internetzugriff und sammelt keine Daten. Deine Einstellungen bleiben auf deinem Handy.
+• Vibration: nur für haptisches Feedback, wenn du die Taschenlampe bedienst.
+• Digitaler Assistent (optional, von dir in den Android-Einstellungen festgelegt): Torch nutzt diese Rolle nur, um das Licht zu schalten, wenn du die Ein/Aus-Taste gedrückt hältst. Die App hört nicht zu und liest deinen Bildschirm nicht.
+
+OPEN SOURCE
+Der Quellcode ist auf GitHub verfügbar: https://github.com/Emil-96/flashlight
+
+VORAUSSETZUNGEN
+Android 13 oder neuer. Zum Dimmen muss der Blitz deines Handys mehrere Helligkeitsstufen unterstützen; auf anderen Handys funktioniert Torch als einfache Taschenlampe zum Ein- und Ausschalten.
+
+FEEDBACK
+Torch wird von einem einzelnen Entwickler gemacht. Fragen, Ideen oder Probleme? Schreib an torch@carls.dev.

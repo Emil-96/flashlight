@@ -1,0 +1,7 @@
+Torch has been rebuilt from scratch:
+• Set the brightness with a large slider
+• Quick settings tile that shows the brightness
+• Hold the power button to turn the light on, even on the lock screen
+• New settings: brightness when turned on, turn off automatically and more
+• Brightness is remembered after a restart
+• New design and icon
