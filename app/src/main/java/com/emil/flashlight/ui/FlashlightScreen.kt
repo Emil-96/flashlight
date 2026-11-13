@@ -101,23 +101,18 @@ fun FlashlightScreen(
     onSettingsClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var titleBarHeight by remember { mutableIntStateOf(0) }
+    var topBarHeight by remember { mutableIntStateOf(0) }
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onSizeChanged { titleBarHeight = it.height }
-                    .padding(vertical = 32.dp),
-                contentAlignment = Alignment.Center,
+                    .onSizeChanged { topBarHeight = it.height },
+                contentAlignment = Alignment.TopEnd,
             ) {
-                AppTitle()
                 if (showsSettingsButton) {
-                    SettingsButton(
-                        onClick = onSettingsClicked,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-                    )
+                    SettingsButton(onClick = onSettingsClicked, modifier = Modifier.padding(4.dp))
                 }
             }
 
@@ -129,14 +124,14 @@ fun FlashlightScreen(
                 modifier = Modifier.weight(1f).padding(horizontal = horizontalScreenPadding),
             )
 
-            // Without the card, balances the title bar, and the status bar against the navigation
+            // Without the card, balances the settings button bar, and the status bar against the navigation
             // bar, so the controls are centred on the screen
             val density = LocalDensity.current
             val systemBarsDifference = WindowInsets.safeDrawing.getTop(density) - WindowInsets.safeDrawing.getBottom(density)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = with(density) { (titleBarHeight + systemBarsDifference).coerceAtLeast(0).toDp() }),
+                    .heightIn(min = with(density) { (topBarHeight + systemBarsDifference).coerceAtLeast(0).toDp() }),
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 // The settings can't be opened while locked, so the card would point nowhere
@@ -159,15 +154,6 @@ fun FlashlightScreen(
             }
         }
     }
-}
-
-@Composable
-private fun AppTitle(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.app_name),
-        style = MaterialTheme.typography.headlineLarge,
-        modifier = modifier,
-    )
 }
 
 @Composable
