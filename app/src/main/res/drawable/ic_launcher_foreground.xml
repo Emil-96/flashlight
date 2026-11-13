@@ -1,15 +1,15 @@
 <!-- "Flashlight On" (filled) from Material Symbols Rounded, Google Fonts.
-     Scaled so the glyph is 48dp tall (the minimum logo size for adaptive icons)
-     and centred inside the 66dp safe zone of the 108dp layer. -->
+     Scaled so the glyph is 40dp tall: the 48dp minimum logo size looked too big for this
+     narrow glyph. Centred inside the 66dp safe zone of the 108dp layer. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <group android:scaleX="2.4"
-      android:scaleY="2.4"
-      android:translateX="25.2"
-      android:translateY="25.2">
+  <group android:scaleX="2"
+      android:scaleY="2"
+      android:translateX="30"
+      android:translateY="30">
     <path
         android:fillColor="#000000"
         android:pathData="M6,5V4Q6,3.17 6.59,2.59T8,2h8q0.82,0 1.41,0.59T18,4V5H6Zm7.06,10.06Q13.5,14.63 13.5,14t-0.44-1.06T12,12.5t-1.06,0.44T10.5,14t0.44,1.06T12,15.5t1.06-0.44ZM8,20V11L6.33,8.5Q6.15,8.25 6.08,7.97T6,7.4V7H18V7.4q0,0.3-0.07,0.57T17.68,8.5L16,11v9q0,0.82-0.59,1.41T14,22H10q-0.82,0-1.41-0.59T8,20Z"/>
