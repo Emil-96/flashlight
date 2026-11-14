@@ -33,3 +33,7 @@ The app accesses and stores no user information. See the [privacy policy](store/
 ## Known issues
 
 See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

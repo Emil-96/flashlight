@@ -26,3 +26,7 @@ captures/
 # OS files
 .DS_Store
 review/
+
+# Build outputs
+*.apk
+*.aab
