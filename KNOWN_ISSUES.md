@@ -38,9 +38,9 @@ Outside this window the tile responds in under 0.1 s, also right after the app w
 **Evidence (Pixel 6 Pro, Android 16, 2026-10-18):**
 
 ```
-am_kill: com.emil.flashlight, remove task
+am_kill: dev.carls.flashlight, remove task
 am_schedule_service_restart: TorchQSTileService, 1000
-Start proc com.emil.flashlight for service TorchQSTileService     ← about 5 s after the kill
+Start proc dev.carls.flashlight for service TorchQSTileService     ← about 5 s after the kill
 ```
 
 | Quick settings opened shortly before? | Tap after swipe | Tap → torch on |

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'com.emil.flashlight'
+    namespace 'dev.carls.flashlight'
     compileSdk 37
 
     defaultConfig {
-        applicationId "com.emil.flashlight"
+        applicationId "dev.carls.flashlight"
         minSdk 33
         targetSdk 36
         versionCode 3

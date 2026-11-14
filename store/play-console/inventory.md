@@ -3,7 +3,7 @@
 Source of truth for every claim in `store/listing/<locale>/`, `store/legal/privacy*.md` and `store/play-console/`.
 
 ## App
-- Name "Torch" (`res/values*/strings.xml` app_name), package `com.emil.flashlight` (`app/build.gradle:12`).
+- Name "Torch" (`res/values*/strings.xml` app_name), package `dev.carls.flashlight` (`app/build.gradle:12`).
 - minSdk 33 (Android 13), targetSdk 36 (`app/build.gradle:13-14`).
 - Languages: English (default), German (`res/values-de`). No locales_config, no localeFilters.
   German uses **du** ("Tippe", "Mach diese App …"). Tile/screen name: "Flashlight" / "Taschenlampe".
