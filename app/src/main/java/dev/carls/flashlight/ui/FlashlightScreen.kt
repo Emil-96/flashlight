@@ -1,5 +1,8 @@
 package dev.carls.flashlight.ui
 
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
@@ -48,7 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -212,6 +218,7 @@ private fun VerticalTorchSwitch(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val label = stringResource(R.string.title)
+    val hapticFeedback = LocalHapticFeedback.current
 
     Box(
         modifier = modifier
@@ -222,7 +229,10 @@ private fun VerticalTorchSwitch(
                 interactionSource = interactionSource,
                 // The switch shows the press itself
                 indication = null,
-                onValueChange = onTorchToggled,
+                onValueChange = { isOn ->
+                    hapticFeedback.performHapticFeedback(lightToggledHaptic(isOn))
+                    onTorchToggled(isOn)
+                },
             )
             .semantics { contentDescription = label },
     ) {
@@ -233,6 +243,44 @@ private fun VerticalTorchSwitch(
             interactionSource = interactionSource,
             modifier = Modifier.rotatedUpright(scale = 1.5f),
         )
+    }
+}
+
+/**
+ * The same click and double click as when the assistant turns the torch on and off, for the switch
+ * and the slider alike. Stronger than the system's toggle haptics, as this is the app's main action.
+ */
+private fun lightToggledHaptic(isOn: Boolean): HapticFeedbackType =
+    if (isOn) HapticFeedbackType.Confirm else HapticFeedbackType.Reject
+
+/** Above this many brightness levels, the slider ticks are lighter so fast drags don't buzz. */
+private const val DENSE_LEVEL_COUNT = 20
+private const val LEVEL_TICK_SCALE = 0.5f
+private const val DENSE_LEVEL_TICK_SCALE = 0.3f
+
+/**
+ * Tick for each brightness level, kept clearly below the light toggle haptics. The system's slider
+ * ticks have no strength setting and on Pixels feel stronger than the toggle, so this composes its
+ * own tick where the vibrator supports it. As touch feedback, it still follows the system setting.
+ */
+@Composable
+private fun rememberLevelTick(isDense: Boolean): () -> Unit {
+    val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
+    return remember(context, hapticFeedback, isDense) {
+        val vibrator = context.getSystemService(Vibrator::class.java)
+        if (vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)) {
+            val tick = VibrationEffect.startComposition()
+                .addPrimitive(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    if (isDense) DENSE_LEVEL_TICK_SCALE else LEVEL_TICK_SCALE,
+                )
+                .compose()
+            val attributes = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
+            return@remember { vibrator.vibrate(tick, attributes) }
+        }
+        val type = if (isDense) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick
+        return@remember { hapticFeedback.performHapticFeedback(type) }
     }
 }
 
@@ -267,6 +315,10 @@ private fun BrightnessSlider(
     var draggedValue by remember { mutableStateOf<Float?>(null) }
     // Level the torch was lit at when the drag started; null if it was off and hasn't been lit yet
     var litLevelBeforeSliding by remember { mutableStateOf<Int?>(null) }
+    // Whether the drag has left the torch lit so far, to feel it turning off and on
+    var isLitWhileSliding by remember { mutableStateOf(false) }
+    val hapticFeedback = LocalHapticFeedback.current
+    val levelTick = rememberLevelTick(isDense = maximumBrightnessLevel > DENSE_LEVEL_COUNT)
     val shownBrightnessLevel = draggedValue?.roundToInt() ?: brightnessLevel
     val brightnessLabel = stringResource(R.string.brightness)
 
@@ -288,9 +340,20 @@ private fun BrightnessSlider(
     VerticalSlider(
         state = sliderState,
         onValueChange = { value ->
-            if (draggedValue == null) litLevelBeforeSliding = brightnessLevel.takeIf { isTorchOn }
+            if (draggedValue == null) {
+                litLevelBeforeSliding = brightnessLevel.takeIf { isTorchOn }
+                isLitWhileSliding = isTorchOn
+            }
             val newBrightnessLevel = value.roundToInt()
             if (newBrightnessLevel != shownBrightnessLevel) {
+                val isLit = newBrightnessLevel > 0
+                when {
+                    isLit != isLitWhileSliding -> hapticFeedback.performHapticFeedback(lightToggledHaptic(isLit))
+                    newBrightnessLevel == maximumBrightnessLevel ->
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    else -> levelTick()
+                }
+                isLitWhileSliding = isLit
                 // Lighting it mid-drag makes the start level the one to return to as well
                 if (newBrightnessLevel > 0 && litLevelBeforeSliding == null) litLevelBeforeSliding = brightnessLevel
                 onBrightnessChanged(newBrightnessLevel, litLevelBeforeSliding)
