@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +71,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.carls.flashlight.R
 import java.text.NumberFormat
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val horizontalScreenPadding = 24.dp
@@ -300,8 +305,10 @@ private fun Modifier.rotatedUpright(scale: Float): Modifier = layout { measurabl
 
 /**
  * Wide vertical slider, brightest at the top; level 0 turns the torch off. While dragging, the
- * slider follows the finger smoothly and only sends whole-level changes to the torch. On release,
- * it glides to the torch's level, e.g. back up to the level to turn on at after sliding to off.
+ * slider follows the finger directly and only sends whole-level changes to the torch. A tap glides
+ * the slider to the tapped level instead of jumping, and the torch steps through the levels on the
+ * way so its light fades too. On release, it glides to the torch's level, e.g. back up to the level
+ * to turn on at after sliding to off. Nothing animates while the slider is pressed or dragged.
  */
 @Composable
 private fun BrightnessSlider(
@@ -312,56 +319,94 @@ private fun BrightnessSlider(
     onBrightnessChanged: (brightnessLevel: Int, levelBeforeSliding: Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var draggedValue by remember { mutableStateOf<Float?>(null) }
+    // Where the user is moving the slider to or through; null once released and settled
+    var adjustedValue by remember { mutableStateOf<Float?>(null) }
+    // Whole level last sent to the torch while adjusting
+    var sentLevel by remember { mutableIntStateOf(0) }
+    // Animation to a tapped level
+    var glide by remember { mutableStateOf<Job?>(null) }
     // Level the torch was lit at when the drag started; null if it was off and hasn't been lit yet
     var litLevelBeforeSliding by remember { mutableStateOf<Int?>(null) }
     // Whether the drag has left the torch lit so far, to feel it turning off and on
     var isLitWhileSliding by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
     val levelTick = rememberLevelTick(isDense = maximumBrightnessLevel > DENSE_LEVEL_COUNT)
-    val shownBrightnessLevel = draggedValue?.roundToInt() ?: brightnessLevel
+    val shownBrightnessLevel = adjustedValue?.roundToInt() ?: brightnessLevel
     val brightnessLabel = stringResource(R.string.brightness)
+    val scope = rememberCoroutineScope()
 
     val sliderState = remember(maximumBrightnessLevel) {
         SliderState(value = brightnessLevel.toFloat(), trackRange = 0f..maximumBrightnessLevel.toFloat())
     }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isDragged by interactionSource.collectIsDraggedAsState()
+    val isInteracting = isPressed || isDragged
+    // A touch stops a glide where it is, so the slider never moves on its own under the finger
+    LaunchedEffect(isInteracting) {
+        if (isInteracting) glide?.cancel()
+    }
     // Follows changes from elsewhere (the tile, the torch itself) and glides to the level on release
-    val isDragging = draggedValue != null
-    LaunchedEffect(brightnessLevel, isDragging) {
-        if (!isDragging) {
+    val isAdjusting = adjustedValue != null
+    LaunchedEffect(brightnessLevel, isAdjusting, isInteracting) {
+        if (!isAdjusting && !isInteracting) {
             animate(initialValue = sliderState.value, targetValue = brightnessLevel.toFloat()) { value, _ ->
                 sliderState.value = value
             }
         }
     }
 
+    // Shows the value and sends each whole level passed to the torch, with a tick for each
+    fun moveTo(value: Float) {
+        val newBrightnessLevel = value.roundToInt()
+        if (newBrightnessLevel != sentLevel) {
+            val isLit = newBrightnessLevel > 0
+            when {
+                isLit != isLitWhileSliding -> hapticFeedback.performHapticFeedback(lightToggledHaptic(isLit))
+                newBrightnessLevel == maximumBrightnessLevel ->
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                else -> levelTick()
+            }
+            isLitWhileSliding = isLit
+            // Lighting it mid-drag makes the start level the one to return to as well
+            if (newBrightnessLevel > 0 && litLevelBeforeSliding == null) litLevelBeforeSliding = brightnessLevel
+            onBrightnessChanged(newBrightnessLevel, litLevelBeforeSliding)
+            sentLevel = newBrightnessLevel
+        }
+        adjustedValue = value
+        sliderState.value = value
+    }
+
+    fun glideTo(target: Float) {
+        glide?.cancel()
+        glide = scope.launch {
+            animate(initialValue = sliderState.value, targetValue = target) { value, _ -> moveTo(value) }
+            adjustedValue = null
+        }
+    }
+
     val colors = SliderDefaults.colors()
-    val interactionSource = remember { MutableInteractionSource() }
     VerticalSlider(
         state = sliderState,
         onValueChange = { value ->
-            if (draggedValue == null) {
+            if (adjustedValue == null) {
                 litLevelBeforeSliding = brightnessLevel.takeIf { isTorchOn }
                 isLitWhileSliding = isTorchOn
+                sentLevel = brightnessLevel
+                adjustedValue = sliderState.value
             }
-            val newBrightnessLevel = value.roundToInt()
-            if (newBrightnessLevel != shownBrightnessLevel) {
-                val isLit = newBrightnessLevel > 0
-                when {
-                    isLit != isLitWhileSliding -> hapticFeedback.performHapticFeedback(lightToggledHaptic(isLit))
-                    newBrightnessLevel == maximumBrightnessLevel ->
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    else -> levelTick()
-                }
-                isLitWhileSliding = isLit
-                // Lighting it mid-drag makes the start level the one to return to as well
-                if (newBrightnessLevel > 0 && litLevelBeforeSliding == null) litLevelBeforeSliding = brightnessLevel
-                onBrightnessChanged(newBrightnessLevel, litLevelBeforeSliding)
+            // The slider marks a drag before its first move; anything else is a tap or a key or
+            // accessibility action, which come one at a time
+            if (sliderState.isDragging) {
+                glide?.cancel()
+                moveTo(value)
+            } else {
+                glideTo(value)
             }
-            draggedValue = value
-            sliderState.value = value
         },
-        onValueChangeFinished = { draggedValue = null },
+        onValueChangeFinished = {
+            if (glide?.isActive != true) adjustedValue = null
+        },
         enabled = isEnabled,
         topToBottom = false,
         colors = colors,
