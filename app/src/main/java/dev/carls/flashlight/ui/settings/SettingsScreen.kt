@@ -4,6 +4,8 @@ import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -72,7 +74,12 @@ fun SettingsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    val privacyPolicyUrl = stringResource(R.string.url_privacy)
+    val appVersion = remember(context) { appVersionName(context) }
+    val urls = mapOf(
+        AboutLink.SOURCE_CODE to stringResource(R.string.url_source_code),
+        AboutLink.PRIVACY_POLICY to stringResource(R.string.url_privacy),
+        AboutLink.WEBSITE to stringResource(R.string.url_website),
+    )
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onScreenResumed()
@@ -99,11 +106,16 @@ fun SettingsRoute(
                 }
             }
         },
-        onPrivacyPolicyClicked = {
-            try {
-                uriHandler.openUri(privacyPolicyUrl)
-            } catch (exception: IllegalArgumentException) {
-                // No app can open links; nothing sensible to do
+        appVersion = appVersion,
+        onAboutLinkClicked = { link ->
+            if (link == AboutLink.CONTACT) {
+                openFeedbackEmail(context, appVersion)
+            } else {
+                try {
+                    uriHandler.openUri(urls.getValue(link))
+                } catch (exception: IllegalArgumentException) {
+                    // No app can open links; nothing sensible to do
+                }
             }
         },
     )
@@ -123,7 +135,8 @@ fun SettingsScreen(
     onOpensControlsWhenLockedChanged: (Boolean) -> Unit,
     onPowerButtonSetupClicked: () -> Unit,
     onAddTileClicked: () -> Unit,
-    onPrivacyPolicyClicked: () -> Unit,
+    appVersion: String,
+    onAboutLinkClicked: (AboutLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -212,10 +225,30 @@ fun SettingsScreen(
             )
 
             SectionHeader(text = stringResource(R.string.settings_section_about))
+            ClickableListItem(
+                headline = stringResource(R.string.about_contact),
+                supportingText = stringResource(R.string.about_contact_summary),
+                onClick = { onAboutLinkClicked(AboutLink.CONTACT) },
+            )
+            ClickableListItem(
+                headline = stringResource(R.string.about_source_code),
+                supportingText = stringResource(R.string.about_source_code_summary),
+                onClick = { onAboutLinkClicked(AboutLink.SOURCE_CODE) },
+            )
             ListItem(
                 headlineContent = { Text(text = stringResource(R.string.privacy)) },
                 colors = listItemColors(),
-                modifier = Modifier.clickable(onClick = onPrivacyPolicyClicked),
+                modifier = Modifier.clickable(onClick = { onAboutLinkClicked(AboutLink.PRIVACY_POLICY) }),
+            )
+            ClickableListItem(
+                headline = stringResource(R.string.about_website),
+                supportingText = "carls.dev",
+                onClick = { onAboutLinkClicked(AboutLink.WEBSITE) },
+            )
+            ListItem(
+                headlineContent = { Text(text = stringResource(R.string.about_version)) },
+                supportingContent = { Text(text = appVersion) },
+                colors = listItemColors(),
             )
         }
     }
@@ -416,5 +449,36 @@ private fun openDigitalAssistantSettings(context: Context) {
         } catch (exception: ActivityNotFoundException) {
             // No settings screen to open; nothing sensible to do
         }
+    }
+}
+
+enum class AboutLink { CONTACT, SOURCE_CODE, PRIVACY_POLICY, WEBSITE }
+
+private fun appVersionName(context: Context): String =
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
+/**
+ * Opens a draft to the support address. The device details go into the body, where the user
+ * sees them and can delete them before sending.
+ */
+private fun openFeedbackEmail(context: Context, appVersion: String) {
+    val address = context.getString(R.string.support_email)
+    val subject = context.getString(R.string.feedback_email_subject)
+    val body = context.getString(
+        R.string.feedback_email_body,
+        appVersion,
+        "${Build.MANUFACTURER} ${Build.MODEL}",
+        "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+    )
+    // Some mail apps read the mailto query, others the extras, so set both
+    val uri = Uri.parse("mailto:$address?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
+    val intent = Intent(Intent.ACTION_SENDTO, uri)
+        .putExtra(Intent.EXTRA_EMAIL, arrayOf(address))
+        .putExtra(Intent.EXTRA_SUBJECT, subject)
+        .putExtra(Intent.EXTRA_TEXT, body)
+    try {
+        context.startActivity(intent)
+    } catch (exception: ActivityNotFoundException) {
+        // No mail app installed; nothing sensible to do
     }
 }

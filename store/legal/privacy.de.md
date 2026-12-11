@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Torch
 
-Stand: 13. November 2026
+Stand: 11. Dezember 2026
 
 ## Kurz gesagt
 
@@ -34,7 +34,11 @@ Die Taschenlampe selbst braucht keine Berechtigung. Torch nutzt die Kamera nicht
 
 Keine. Torch hat keine Internet-Berechtigung und verbindet sich mit keinem Server.
 
-Der Eintrag „Datenschutzerklärung“ in den Einstellungen öffnet diese Seite in deinem Browser. Sie liegt auf meiner Website carls.dev, die ich selbst hoste. Die Website sammelt keine Daten und nutzt keine Analyse-Tools.
+Der Bereich „Über die App“ in den Einstellungen enthält Links, die die App verlassen. Torch selbst sendet nichts, sondern übergibt den Link nur an eine andere App:
+
+- „Datenschutzerklärung“ und „Website des Entwicklers“ öffnen carls.dev in deinem Browser. Diese Website hoste ich selbst. Sie sammelt keine Daten und nutzt keine Analyse-Tools.
+- „Quellcode“ öffnet das Projekt auf GitHub in deinem Browser. Dort gilt die Datenschutzerklärung von GitHub.
+- „Feedback & Support“ öffnet einen E-Mail-Entwurf an torch@carls.dev in deiner E-Mail-App. Der Entwurf enthält die App-Version, Hersteller und Modell deines Handys und dessen Android-Version, damit ich dir besser antworten kann. Du siehst diese Angaben vor dem Senden und kannst sie löschen. Es wird nichts gesendet, solange du die E-Mail nicht selbst abschickst.
 
 ## Käufe
 
@@ -42,7 +46,7 @@ Torch ist kostenlos und hat keine In-App-Käufe.
 
 ## Feedback
 
-Wenn du mir eine E-Mail schreibst, erhalte ich deine E-Mail-Adresse und deine Nachricht und nutze sie nur, um dir zu antworten. Ich lösche die E-Mail, wenn sie dafür nicht mehr gebraucht wird.
+Wenn du mir eine E-Mail schreibst, erhalte ich deine E-Mail-Adresse und deine Nachricht (einschließlich der Geräteangaben oben, wenn du sie im Entwurf lässt) und nutze sie nur, um dir zu antworten. Ich lösche die E-Mail, wenn sie dafür nicht mehr gebraucht wird.
 
 ## Rechtsgrundlagen
 

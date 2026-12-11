@@ -48,7 +48,7 @@ Source of truth for every claim in `store/listing/<locale>/`, `store/legal/priva
 - None.
 
 ## Contact
-- torch@carls.dev (given by the owner 2026-11-13). No in-app feedback.
+- torch@carls.dev (given by the owner 2026-11-13). In-app: "Feedback & support" in Settings → About opens a mailto draft prefilled with app version, device model and Android version.
 - Policy will be hosted on carls.dev (self-hosted, no data, no analytics) at release; app link currently https://github.com/Emil-96/privacy_policies/blob/main/projects/mobile/flashlight/PRIVACY_POLICY.md
 
 ## Versions

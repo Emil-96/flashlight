@@ -1,6 +1,6 @@
 # Privacy Policy for Torch
 
-Last updated: 13 November 2026
+Last updated: 11 December 2026
 
 ## The short version
 
@@ -34,7 +34,11 @@ The flashlight itself needs no permission. Torch doesn't use the camera to take 
 
 None. Torch has no internet permission and doesn't connect to any server.
 
-The "Privacy Policy" entry in the settings opens this page in your browser. The page is on my website, carls.dev, which I host myself. The website collects no data and uses no analytics.
+The "About" section in the settings has links that leave the app. Torch itself sends nothing; it only hands the link to another app:
+
+- "Privacy Policy" and "Developer website" open carls.dev in your browser. I host this website myself. It collects no data and uses no analytics.
+- "Source code" opens the project on GitHub in your browser. GitHub's own privacy policy applies there.
+- "Feedback & support" opens a draft email to torch@carls.dev in your email app. The draft contains the app version, your phone's manufacturer and model, and its Android version, to help me answer you. You can see and delete these details before sending. Nothing is sent unless you send the email yourself.
 
 ## Purchases
 
@@ -42,7 +46,7 @@ Torch is free and has no in-app purchases.
 
 ## Feedback
 
-If you email me, I receive your email address and whatever you write, and use them only to answer you. I delete the email when it's no longer needed for that.
+If you email me, I receive your email address and whatever you write (including the device details above, if you leave them in the draft), and use them only to answer you. I delete the email when it's no longer needed for that.
 
 ## Legal bases
 

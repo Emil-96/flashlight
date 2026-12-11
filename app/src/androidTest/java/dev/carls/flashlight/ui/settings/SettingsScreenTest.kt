@@ -52,7 +52,7 @@ class SettingsScreenTest {
         onTurnsOffAutomaticallyChanged: (Boolean) -> Unit = {},
         onPowerButtonSetupClicked: () -> Unit = {},
         onAddTileClicked: () -> Unit = {},
-        onPrivacyPolicyClicked: () -> Unit = {},
+        onAboutLinkClicked: (AboutLink) -> Unit = {},
     ) {
         composeTestRule.setContent {
             FlashlightTheme {
@@ -68,7 +68,8 @@ class SettingsScreenTest {
                     onOpensControlsWhenLockedChanged = onOpensControlsWhenLockedChanged,
                     onPowerButtonSetupClicked = onPowerButtonSetupClicked,
                     onAddTileClicked = onAddTileClicked,
-                    onPrivacyPolicyClicked = onPrivacyPolicyClicked,
+                    appVersion = "1.0",
+                    onAboutLinkClicked = onAboutLinkClicked,
                 )
             }
         }
@@ -100,16 +101,21 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun privacyPolicyButtonCallsBack() {
-        var privacyClicks = 0
-        showScreen(
-            defaultState,
-            onPrivacyPolicyClicked = { privacyClicks++ },
-        )
+    fun aboutItemsCallBackWithTheirLink() {
+        val clicks = mutableListOf<AboutLink>()
+        showScreen(defaultState, onAboutLinkClicked = { clicks += it })
 
-        composeTestRule.onNodeWithText(targetContext.getString(R.string.privacy)).performScrollTo().performClick()
+        listOf(R.string.about_contact, R.string.about_source_code, R.string.privacy, R.string.about_website)
+            .forEach { composeTestRule.onNodeWithText(targetContext.getString(it)).performScrollTo().performClick() }
 
-        assertEquals(1, privacyClicks)
+        assertEquals(AboutLink.entries, clicks)
+    }
+
+    @Test
+    fun showsTheAppVersion() {
+        showScreen(defaultState)
+
+        composeTestRule.onNodeWithText("1.0").performScrollTo().assertExists()
     }
 
     @Test
@@ -133,7 +139,8 @@ class SettingsScreenTest {
                     onFixedBrightnessLevelChanged = {}, onTurnsOffAutomaticallyChanged = {},
                     onTurnsOnWhenAppOpensChanged = {}, onTurnsOffWhenAppLeavesChanged = {},
                     onOpensControlsWhenUnlockedChanged = {}, onOpensControlsWhenLockedChanged = {},
-                    onPowerButtonSetupClicked = {}, onAddTileClicked = {}, onPrivacyPolicyClicked = {},
+                    onPowerButtonSetupClicked = {}, onAddTileClicked = {},
+                    appVersion = "1.0", onAboutLinkClicked = {},
                 )
             }
         }

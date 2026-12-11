@@ -17,6 +17,14 @@
     <string name="settings_section_about">Über die App</string>
     <string name="navigate_back">Zurück</string>
     <string name="privacy">Datenschutzerklärung</string>
+    <string name="about_contact">Feedback &amp; Support</string>
+    <string name="about_contact_summary">Funktionswünsche, Fragen und Fehlermeldungen</string>
+    <string name="about_source_code">Quellcode</string>
+    <string name="about_source_code_summary">Open Source auf GitHub</string>
+    <string name="about_website">Website des Entwicklers</string>
+    <string name="about_version">Version</string>
+    <string name="feedback_email_subject">Feedback zu Torch</string>
+    <string name="feedback_email_body">\n\n\n—\nApp: Torch %1$s\nGerät: %2$s\nAndroid: %3$s</string>
     <string name="settings_section_flashlight">Taschenlampe</string>
     <string name="settings_start_brightness">Helligkeit beim Einschalten</string>
     <string name="settings_start_brightness_last_used">Zuletzt verwendet</string>
