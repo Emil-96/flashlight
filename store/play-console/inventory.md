@@ -26,7 +26,7 @@ Source of truth for every claim in `store/listing/<locale>/`, `store/legal/priva
 - Material You dynamic colors, light/dark (`ui/theme/Theme.kt`).
 
 ## Permissions (source manifest)
-- `VIBRATE` (normal, install-time): haptic feedback when controlling the flash (power button now; slider and switch in progress).
+- `VIBRATE` (normal, install-time): haptic feedback when controlling the flash (power button, torch switch and brightness slider).
 - Merged: `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by androidx.core, internal).
 - No camera runtime permission (torch via CameraManager.setTorchMode needs none), no exact alarm,
   no foreground service, no internet permission.
@@ -49,7 +49,7 @@ Source of truth for every claim in `store/listing/<locale>/`, `store/legal/priva
 
 ## Contact
 - torch@carls.dev (given by the owner 2026-11-13). In-app: "Feedback & support" in Settings → About opens a mailto draft prefilled with app version, device model and Android version.
-- Policy will be hosted on carls.dev (self-hosted, no data, no analytics) at release; app link currently https://github.com/Emil-96/privacy_policies/blob/main/projects/mobile/flashlight/PRIVACY_POLICY.md
+- Policy hosted on carls.dev (self-hosted, no data, no analytics) at https://carls.dev/apps/torch/privacy; the app links there (`url_privacy`). Builds up to 1.2 link to the old GitHub copy (Emil-96/privacy_policies).
 
 ## Versions
 - 1.0 (vc1) → 1.1 (vc2, 2022) → 1.2 (vc3, bumped 2026-10-20). No git tags.
