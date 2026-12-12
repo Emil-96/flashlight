@@ -1,5 +1,6 @@
 package dev.carls.flashlight.ui.settings
 
+import android.app.LocaleManager
 import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -97,6 +98,8 @@ fun SettingsRoute(
         onOpensControlsWhenUnlockedChanged = viewModel::onOpensControlsWhenUnlockedChanged,
         onOpensControlsWhenLockedChanged = viewModel::onOpensControlsWhenLockedChanged,
         onPowerButtonSetupClicked = { openDigitalAssistantSettings(context) },
+        appLanguage = appLanguageName(context),
+        onLanguageClicked = { openAppLanguageSettings(context) },
         onAddTileClicked = {
             requestAddingQuickSettingsTile(context) { resultCode ->
                 if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
@@ -138,6 +141,8 @@ fun SettingsScreen(
     appVersion: String,
     onAboutLinkClicked: (AboutLink) -> Unit,
     modifier: Modifier = Modifier,
+    appLanguage: String? = null,
+    onLanguageClicked: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var openDialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
@@ -199,6 +204,11 @@ fun SettingsScreen(
                 supportingText = stringResource(R.string.settings_turn_off_when_left_summary),
                 checked = uiState.turnsOffWhenAppLeaves,
                 onCheckedChange = onTurnsOffWhenAppLeavesChanged,
+            )
+            ClickableListItem(
+                headline = stringResource(R.string.settings_language),
+                supportingText = appLanguage ?: stringResource(R.string.settings_language_system_default),
+                onClick = onLanguageClicked,
             )
 
             SectionHeader(text = stringResource(R.string.settings_section_assistant))
@@ -449,6 +459,25 @@ private fun openDigitalAssistantSettings(context: Context) {
         } catch (exception: ActivityNotFoundException) {
             // No settings screen to open; nothing sensible to do
         }
+    }
+}
+
+/** The language chosen for this app alone, or null when it follows the system language. */
+private fun appLanguageName(context: Context): String? {
+    val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
+    if (locales.isEmpty) return null
+    val locale = locales[0]
+    return locale.getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }
+}
+
+/** Opens Android's per-app language screen for this app. */
+private fun openAppLanguageSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS)
+        .setData(Uri.fromParts("package", context.packageName, null))
+    try {
+        context.startActivity(intent)
+    } catch (exception: ActivityNotFoundException) {
+        // No settings screen to open; nothing sensible to do
     }
 }
 

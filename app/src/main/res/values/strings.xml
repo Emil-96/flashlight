@@ -37,6 +37,8 @@
     <string name="settings_turn_on_when_opened">Turn on when opening the app</string>
     <string name="settings_turn_off_when_left">Turn off when leaving the app</string>
     <string name="settings_turn_off_when_left_summary">Not when the screen turns off</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system_default">System default</string>
     <string name="settings_section_assistant">Power button &amp; assistant</string>
     <string name="settings_open_when_unlocked">Open app when unlocked</string>
     <string name="settings_open_when_unlocked_summary">Show the controls after turning on</string>

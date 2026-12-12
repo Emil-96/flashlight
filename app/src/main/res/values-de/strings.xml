@@ -37,6 +37,8 @@
     <string name="settings_turn_on_when_opened">Beim Öffnen der App einschalten</string>
     <string name="settings_turn_off_when_left">Beim Verlassen der App ausschalten</string>
     <string name="settings_turn_off_when_left_summary">Nicht, wenn der Bildschirm ausgeht</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system_default">Systemstandard</string>
     <string name="settings_section_assistant">Ein/Aus-Taste &amp; Assistent</string>
     <string name="settings_open_when_unlocked">App öffnen, wenn entsperrt</string>
     <string name="settings_open_when_unlocked_summary">Nach dem Einschalten die Regler anzeigen</string>
